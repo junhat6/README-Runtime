@@ -255,9 +255,10 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 | `stepMs` | 1ステップのミリ秒 | 150 |
 | `loops` | 再生の回数。`"auto"` はページを開いてから約1分ぶん、`"infinite"` は止まらない。終わると最後の状態で止まる | `"auto"` |
 | `interpolate` | UI カードのサブステップ連続補間。`true`（`"linear"`）、`"ease"` / `"ease-in"` / `"ease-out"` / `"ease-in-out"` / `"cubic-bezier(...)"`、または `{"easing", "views"}`（対象 view を限定） | `false` |
+| `layout` | UI カードの寸法と、UI の収め方。`aspect`（`"auto"`、`"landscape"` 16:9、`"square"`、`"portrait"` 4:5、`"W:H"`）、`width`（SVG の幅、360〜1600 px）、`fit`（`"none"` 原寸、`"contain"` 縮小して全体を入れる・拡大はしない、`"cover"` 埋めて切り取る）。縮小は `foreignObject` の中の CSS で行います（WebKit は SVG 側の縮小を `foreignObject` の中身に効かせないため）。切れる・文字が小さい・余白が多いときは `LAYOUT_*` の警告が出ます。トレースカードは今は `"aspect": "auto"`（800×300）のみ。例: [`examples/mockcraft/readme-runtime.json`](examples/mockcraft/readme-runtime.json) の `mockcraft-landscape`・`-square`・`-portrait` | なし（今までと同じ寸法） |
 | `build.command` | `.wasm` を作るコマンド。言語非依存で、シェルでそのまま実行します | なし |
 | `build.inputs` | コマンドが読むソース（glob可）。これが変わったときだけ `command` を実行します | `build` があれば必須 |
-| `ui` | 既存UIのカードにする: `entry`（デモのTSX/JSX）、`views`（view名→export関数）、`css`（スタイルシート）、`tsconfig`、`width`/`height`、`credit` | なし |
+| `ui` | 既存UIのカードにする: `entry`（デモのTSX/JSX）、`views`（view名→export関数）、`css`（スタイルシート）、`tsconfig`、`width`/`height`（UI を描く大きさ。省略するとルート要素の inline の px）、`credit` | なし |
 | `title` / `hold` / `bits` / `out` | 表示タイトル / 最終状態の保持ステップ数 / トレースの行数（4〜20） / 出力先 | `name` / 12 / 20 / `readme-runtime/<name>.svg` |
 
 </details>
