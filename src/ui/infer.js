@@ -198,6 +198,17 @@ export const svgCssAttr = (tag, name) => SVG_GEOMETRY[tag.toLowerCase()]?.includ
 
 const siteKey = (s) => `${pathKey(s.path)}|${s.where}|${s.index}`;
 
+// Inside inline SVG a variant is wrapped in a <g> (display: contents / none, switched by
+// @container style() like the HTML wrapper): it may wrap these elements, below <svg>/<g>/<a> only.
+const SVG_GROUPS = new Set(['g', 'a']);
+const SVG_WRAPPABLE = new Set(['g', 'a', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'image', 'use', 'text']);
+// whether a subtree defines an id or refers to one (url(#id), href="#id")
+function definesOrRefers(n) {
+  if (n.type !== 'el') return false;
+  if (n.attrs.some(([k, v]) => k === 'id' || /url\(\s*['"]?#/.test(v) || (/^(?:xlink:)?href$/i.test(k) && v.startsWith('#')))) return true;
+  return n.children.some(definesOrRefers);
+}
+
 function render(bundle, props, cache, classes) {
   const key = JSON.stringify(props);
   let t = cache.get(key);
@@ -256,7 +267,8 @@ function probes(base, range) {
 // attribute names the stylesheets select on.
 // quick (build --quick): check the run's states only, not the values an edited initial value could
 // reach; the template is the same either way (checks never change it).
-export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = new Set(), quick = false }) {
+// noLocalSvg: paths of <svg> elements whose variants stay whole (set by the retry below).
+export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = new Set(), quick = false, noLocalSvg = [] }) {
   const cache = new Map();
   const classes = new Set();
   const draw = (props) => render(bundle, props, cache, classes);
@@ -270,11 +282,30 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   const ctx = { visual, svg: false };
   const cmp = (a, b) => compare(a, b, ctx);
   const R0 = draw(base);
-  // a region inside inline SVG is lifted to the <svg> element (variant wrappers are HTML), and
-  // one inside an element whose rendering depends on its direct children or text (a <select>'s
-  // options, a <textarea>'s value, table rows) to that element: no wrapper goes inside them
+  // A region inside an element whose rendering depends on its direct children or text (a
+  // <select>'s options, a <textarea>'s value, table rows) is lifted to that element: no wrapper
+  // goes inside them. Inside inline SVG a <g> wraps the variants of a graphics element whose
+  // ancestors below the <svg> are all <g>/<a>; otherwise (inside <text>, <defs>, a gradient...)
+  // the region is the whole <svg>, and always when the <svg> defines or refers to an id (a
+  // definition in one variant would be referred to from another, or from outside).
   const whole = (n) => n?.type === 'el' && KEEP_WHOLE.has(n.tag.toLowerCase());
-  const lift = (p) => { for (let k = 0; k < p.length; k++) if (whole(nodeAt(R0, p.slice(0, k + 1)))) return p.slice(0, k + 1); return p; };
+  const svgLocal = new Map(); // <svg> path -> whether its regions may stay inside it
+  const lift = (p) => {
+    for (let k = 0; k < p.length; k++) {
+      const n = nodeAt(R0, p.slice(0, k + 1));
+      if (!whole(n)) continue;
+      if (isSvg(n) && k + 1 < p.length) {
+        const at = pathKey(p.slice(0, k + 1));
+        if (!svgLocal.has(at)) svgLocal.set(at, !noLocalSvg.includes(at) && !definesOrRefers(n));
+        let j = k + 1;
+        while (j < p.length - 1 && SVG_GROUPS.has(nodeAt(R0, p.slice(0, j + 1))?.tag?.toLowerCase())) j++;
+        const m = nodeAt(R0, p.slice(0, j + 1));
+        if (svgLocal.get(at) && m?.type === 'el' && SVG_WRAPPABLE.has(m.tag.toLowerCase())) return p.slice(0, j + 1);
+      }
+      return p.slice(0, k + 1);
+    }
+    return p;
+  };
   const numeric = new Map(); // view -> Map(siteKey -> { site, points })
   const regions = new Map(); // view -> [paths]
   const changes = new Map(); // view -> [{ path, why: [reasons] }] (its regions, for messages)
@@ -417,7 +448,8 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
     for (const p of minimalRegions(members.flatMap((v) => regions.get(v)))) {
       // only the views that actually change this element are enumerated for it
       const sw = { views: members.filter((v) => regions.get(v).some((q) => isPrefix(q, p) || isPrefix(p, q))), path: p };
-      // whether the region lies inside inline SVG (only the <svg> element itself can, after lifting)
+      // whether the region lies inside inline SVG (a graphics element a <g> wraps; a region that
+      // is the <svg> element itself is not inside)
       sw.svg = p.some((_, k) => k < p.length - 1 && isSvg(nodeAt(R0, p.slice(0, k + 1))));
       sw.joined = [];
       for (;;) {
@@ -438,6 +470,11 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
       switches.push(sw);
     }
   }
+  // A variant wrapped inside an <svg> that defines or refers to an id (a value other than the
+  // first one can bring one): that <svg> keeps its variants whole, inferred again.
+  const svgOf = (p) => pathKey(p.slice(0, p.findIndex((_, k) => k < p.length - 1 && isSvg(nodeAt(R0, p.slice(0, k + 1)))) + 1));
+  const leaking = [...new Set(switches.filter((s) => s.svg && s.variants.some((x) => definesOrRefers(x.node))).map((s) => svgOf(s.path)))];
+  if (leaking.length) return inferTemplate(bundle, views, { base, samples, cssAttrs, quick, noLocalSvg: [...noLocalSvg, ...leaking] });
   const inSwitch = (p) => switches.find((s) => isPrefix(s.path, p));
 
   // numeric bindings outside switches go on the base tree (inside, bindVariants did them)
@@ -454,7 +491,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   ordered.forEach((sw, i) => { sw.id = i; });
   for (const sw of ordered) {
     const baseIndex = sw.variants.findIndex((x) => Object.entries(x.combo).every(([k, v]) => base[k] === v));
-    const node = { type: 'switch', id: sw.id, views: sw.views, base: baseIndex, variants: sw.variants.map((x) => ({ combo: x.combo, node: x.node })) };
+    const node = { type: 'switch', id: sw.id, views: sw.views, base: baseIndex, variants: sw.variants.map((x) => ({ combo: x.combo, node: x.node })), ...(sw.svg ? { svg: true } : {}) };
     if (!sw.path.length) Object.assign(template, { type: 'root', children: [node] });
     else nodeAt(template, sw.path.slice(0, -1)).children[sw.path.at(-1)] = node;
   }
@@ -652,7 +689,9 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
         if (own.ids.size) renamed.push({ cls, ids: [...own.ids] });
         const html = inner(own.node);
         variantBytes += Buffer.byteLength(html);
-        return `<rr-case class="rr-c ${cls}${i === b ? ' rr-d' : ''}">${html}</rr-case>`;
+        // inside inline SVG the wrapper is a <g> (an HTML element there would not render)
+        const tag = sw.svg ? 'g' : 'rr-case';
+        return `<${tag} class="rr-c ${cls}${i === b ? ' rr-d' : ''}">${html}</${tag}>`;
       }).join('');
     },
   };

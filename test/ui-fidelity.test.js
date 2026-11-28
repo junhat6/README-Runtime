@@ -150,6 +150,36 @@ test('zero-padded text numbers (padStart) are shown with one counter per digit, 
   assert.throws(() => inferTemplate(wide, [view('n', 0, 5000)], { base: { n: 0 } }), (e) => e.code === 'UI_VERIFY');
 });
 
+test('inside inline SVG, variants of an element are wrapped in a <g>; an <svg> with ids keeps them whole (#12)', async (t) => {
+  // a colour or a child that depends on a view made the whole <svg> one variant per value
+  const svg = (defs, extra) => `export default function S({ on, k, x }) {
+    return <div style={{ width: 120, height: 60 }}><svg width="120" height="60">${defs}
+      <rect width="120" height="60" fill="#eee" />
+      <rect x="10" y="10" width="20" height="20" fill={on ? '#0a0' : '#ccc'} />
+      <g>{k > 1 ? <circle cx="50" cy="30" r="8" /> : null}<path d="M60 10 L90 50" stroke="#000" />${extra}</g>
+      <circle cx={x} cy="40" r="4" />
+    </svg></div>;
+  }`;
+  const views = [view('on', 0, 1), view('k', 0, 3), view('x', 0, 100)];
+  const base = { on: 0, k: 0, x: 0 };
+  const local = await component(t, svg('', ''));
+  const { template, info } = inferTemplate(local, views, { base });
+  assert.deepEqual(info.discrete.map((d) => [d.path, d.views, d.variants]).sort(), [['0.0.1', ['on'], 2], ['0.0.2', ['k'], 2]]);
+  const { markup } = serialize(template);
+  assert.equal(cases(markup), 0); // no HTML wrapper
+  assert.match(markup, /<rect width="120" height="60" fill="#eee"\/><g class="rr-c rr-s\d+-0 rr-d"><rect x="10" y="10" width="20" height="20" fill="#ccc"\/><\/g><g class="rr-c rr-s\d+-1"><rect [^>]*fill="#0a0"\/><\/g>/);
+  assert.match(markup, /<circle cx="0" cy="40" r="4" style="cx:calc\(\(var\(--v_x\)\) \* 1px\)"\/>/);
+  for (const on of [0, 1]) for (const k of [0, 3]) assert.equal(instantiate(template, { on, k, x: 37 }), direct(local, { on, k, x: 37 }));
+  // an <svg> that defines or refers to an id keeps its variants whole
+  const withIds = await component(t, svg('<defs><linearGradient id="gr"><stop stopColor="#00f" /></linearGradient></defs>', '<rect width="5" height="5" fill="url(#gr)" />'));
+  assert.deepEqual(inferTemplate(withIds, views, { base }).info.discrete.map((d) => d.path), ['0.0']);
+  // so does one where another value brings an id into a wrapped part: inferred again, whole
+  const later = await component(t, svg('', "{k > 2 ? <defs><linearGradient id='late'><stop stopColor='#f00' /></linearGradient></defs> : null}"));
+  const again = inferTemplate(later, views, { base });
+  assert.deepEqual(again.info.discrete.map((d) => d.path), ['0.0']);
+  for (const k of [0, 3]) assert.equal(instantiate(again.template, { on: 1, k, x: 5 }), direct(later, { on: 1, k, x: 5 }));
+});
+
 test('numbers in SVG geometry and paint attributes follow the views as CSS properties, without variants (#12)', async (t) => {
   // React writes SVG numbers as attributes (cx={x}); every one used to make the whole <svg> a
   // variant. (A view of two values keeps making variants, in HTML too: affinity needs 3 points.) bench/svg-binding.mjs: these are CSS properties all three engines apply in an <img>.

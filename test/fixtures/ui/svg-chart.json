@@ -8,7 +8,7 @@
     "loops": "infinite",
     "ui": {
       "entry": "svg-chart.jsx",
-      "views": { "dx": "view_dx", "dy": "view_dy", "sel": "view_sel", "hits": "view_hits" }
+      "views": { "dx": "view_dx", "dy": "view_dy", "sel": "view_sel", "hits": "view_hits", "on": "view_on" }
     }
   }]
 }

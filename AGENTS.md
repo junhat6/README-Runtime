@@ -96,7 +96,9 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    narrowed below the root (its own attributes differ, or a shared part refers to an id defined in
    a changing one), so the whole UI is copied per variant: keep the root stable. Elsewhere only the
    changing children are variants (a shared parent and common children stay outside; never inside
-   textarea/select/option/tables/SVG, and not at all when the stylesheet selects on direct
+   textarea/select/option/tables; inside inline SVG a `<g>` wraps the variants of an element below
+   `<svg>`/`<g>`/`<a>`, and the whole `<svg>` is the variant when it defines or refers to an id;
+   and not at all when the stylesheet selects on direct
    children/siblings around them, uses :has() or url(#id), or the markup has a <style>:
    `ui.sharedParents` says whether and why); `ui.discrete[]` gives `variants` and
    `combinations`, `ui.elements` / `markupBytes` / `cssBytes` the size. `UI_STRUCTURAL_CSS` means child/sibling selectors may style switched elements

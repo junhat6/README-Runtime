@@ -59,7 +59,8 @@ export function optimizeVariants(template, { share = true } = {}) {
     if (keys.every((k) => k === keys[0])) return nodes[sw.base ?? 0];
 
     const first = nodes[0];
-    const canShareShell = share && plainShell(first)
+    // (not inside SVG: an <a> there is no HTML shell, and the wrappers there are <g>)
+    const canShareShell = share && !sw.svg && plainShell(first)
       && nodes.every((n) => shell(n) === shell(first));
     if (canShareShell) {
       const lists = nodes.map((n) => n.children);

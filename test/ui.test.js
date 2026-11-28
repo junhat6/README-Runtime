@@ -174,16 +174,18 @@ test('an exact-value condition on a wide view fails loudly instead of rendering 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('numbers inside SVG text become variants of the <svg> element', async () => {
+test('numbers inside SVG text become variants of the <text> element, wrapped in a <g> (#12)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-ui-'));
   try {
     fs.writeFileSync(path.join(dir, 's.jsx'), 'export default function S({ n }) { return <div style={{ width: 200, height: 60 }}><svg width="100" height="40"><text x="5" y="20">{`score ${n}`}</text></svg><p>{n}</p></div>; }\n');
     const b = await bundleEntry('s.jsx', { cwd: dir });
     const { template, info } = inferTemplate(b, [{ name: 'n', range: { lo: 0, hi: 9 } }], { base: { n: 0 }, samples: [{ n: 0 }] });
     const paths = info.discrete.map((d) => d.path);
-    assert.ok(paths.includes('0.0') && !paths.some((p) => p.startsWith('0.0.')), 'the region is the <svg> element, not its text');
+    assert.ok(paths.includes('0.0.0') && !paths.some((p) => p.startsWith('0.0.0.')), 'the region is the <text> element, not what is inside it');
     for (const n of [0, 7]) assert.equal(instantiate(template, { n }), parseAndSerialize(renderWith(b, { n })));
-    assert.ok(!/<svg[^>]*>(?:(?!<\/svg>)[\s\S])*<rr-/.test(templateToXhtml(template, (v) => `rview_${v}`).markup), 'no HTML-only element inside an <svg>');
+    const { markup } = templateToXhtml(template, (v) => `rview_${v}`);
+    assert.ok(!/<svg[^>]*>(?:(?!<\/svg>)[\s\S])*<rr-/.test(markup), 'no HTML-only element inside an <svg>');
+    assert.match(markup, /<svg[^>]*><g class="rr-c rr-s\d+-0 rr-d"><text x="5" y="20">score 0<\/text><\/g><g class="rr-c rr-s\d+-1"><text x="5" y="20">score 1<\/text><\/g>/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
