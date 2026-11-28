@@ -302,7 +302,10 @@ export default function Demo({ x }) {
   const r = await generate(collatz, { export: 'step', init: 27, steps: 6, cwd: dir, ui: { entry: 'demo.jsx', views: { x: 'step' } } });
   assert.match(r.svg, /<img src="data:image\/png;base64,[A-Za-z0-9+/=]+" width="16" height="16"/);
   assert.match(r.svg, /<image href="data:image\/svg\+xml,[^"]+" width="20" height="20"/);
-  assert.ok(r.ui.imageBytes > 100 && r.ui.imageBytes < 1000, String(r.ui.imageBytes));
+  // every byte of both (an SVG data URI keeps its spaces, which an earlier count stopped at)
+  const uris = [...r.svg.matchAll(/"(data:image\/[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(uris.length, 2);
+  assert.equal(r.ui.imageBytes, uris.reduce((n, u) => n + u.length, 0));
   assert.ok(!r.ui.warnings?.some((w) => w.code === 'UI_LARGE_IMAGES'));
   assert.ok(r.uiInputs.includes('dot.png') && r.uiInputs.includes('icon.svg'), JSON.stringify(r.uiInputs)); // an edited image rebuilds the card
 });

@@ -217,7 +217,10 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
   }
   // Imported images are data URIs in the markup (and in stylesheets): each variant that shows
   // one carries its own copy.
-  const imageBytes = [markup, style.css].reduce((n, s) => n + [...s.matchAll(/data:image\/[^"')\s]+/g)].reduce((m, x) => m + x[0].length, 0), 0);
+  // (an SVG data URI keeps its spaces: an attribute value runs to its closing quote, a url() to
+  // its closing quote or parenthesis)
+  const sum = (matches) => [...matches].reduce((n, x) => n + x[1].length, 0);
+  const imageBytes = sum(markup.matchAll(/"(data:image\/[^"]*)"/g)) + sum(style.css.matchAll(/url\(\s*["']?(data:image\/[^"')]*)/g));
   if (imageBytes > UI_IMAGE_BYTES) {
     warnings.push({
       code: 'UI_LARGE_IMAGES',
