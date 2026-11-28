@@ -1,19 +1,19 @@
 {
   "version": 1,
   "tool": "0.1.0",
-  "generator": "4635bb132beed710b7b4fb1410c81c2fce7c29975d67b42458eedae9ded52542",
+  "generator": "c15acdcc2e684e68ea1adebeded82498838604dcc1c12fc8cae2d07015d9080a",
   "cards": {
     "collatz": {
       "inputs": "5a1e2f80a8418a91d76ca55f53442bf4af1948e61477b5ed9ac9ce0a83c3bff2",
       "wasm": "dd40a4b6513c1fe94042a3e636d706a1cf4400f255b9634abea9ccba907e787a",
       "out": "7f15b4430e14acb1fb655f12c481630830c4b503ba7980df9a6c4dbd204b86fa",
-      "render": "9af56c76a988530244333f958f777a2725eec4e172e9322e181bb96da002090c"
+      "render": "6c879ebc3d6e73fb04b6c858924f76c9414ba36459de4776138245160c606a44"
     },
     "lfsr-rust": {
       "inputs": "b79cf255e75a24be61c4ef512c66b76e880d5e0091c93a85e33c43660017a835",
       "wasm": "bac5ae0dce92bcae0ec8cf01117b79300f39bcb543f7c729f54fcb30bee41a73",
       "out": "8099844ad8ccd175a43afa67fd1d6a9cbceb36606f1422b30cafcfa9cf3c9011",
-      "render": "e1f60b3159970da10b471b60c6a8d60bca839ca72a70406f4d6014233680f1ee"
+      "render": "f3166dcb104ac424e0b73054cefeb781993f4e1f9d6bf71c73f9550f766e9023"
     },
     "mockcraft": {
       "inputs": "52e441ddcb27cd1f387a7661a40e4aba35ba4a2189e8001f1cb794cdcc1c9ac7",
@@ -30,7 +30,7 @@
         "examples/mockcraft/upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "1965d395ed5a2e6d91b3c2da7a9cd20f129a6e59c8bba002b1be307ab7d88a18"
+      "render": "33aebfc5aa2bc84a9da3b25bd045e6ed5725a234bef209b36abe5cfd2587d0af"
     },
     "air-drawing": {
       "inputs": "9609dc09810869fe5392acd99c27632501e80e3f47056069aaa0eb8d6baa0597",
@@ -44,7 +44,7 @@
         "examples/air-drawing/upstream/src/render/canvasRenderer.ts": "24d8034b5d53a9ddfbc41a113e7263d9baccaf3079120a0695dc2fac0f47f75a",
         "examples/air-drawing/upstream/src/styles.css": "a05f1cd091c2ee7715fecfbb44b3730d1f924c6c96a0cf9bdf537341cdd43161"
       },
-      "render": "772f711fe44cad714caa1c053ca8e21c83b4955372ccc70ee6d63657545e503c"
+      "render": "515eb5e024bcc4bfcbdc6fe3471c52b75be4fbd1944fc5f3ef262bdf557392a0"
     }
   }
 }

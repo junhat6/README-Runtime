@@ -105,7 +105,7 @@ function compare(a, b, ctx, path = [], out = { num: [], struct: [], ignored: [] 
       // CSS counters do not apply inside SVG: a number in SVG text cannot be bound
       if (ctx.svg) out.struct.push({ path: path.slice(0, -1), why: 'svg-text' });
       else if (skeleton(pa) !== skeleton(pb)) out.struct.push({ path: path.slice(0, -1), why: 'text' });
-      else pa.forEach((x, i) => { if (isNum(x) && x.v !== pb[i].v) out.num.push({ path, where: 'text', index: i, a: x.v, b: pb[i].v }); });
+      else pa.forEach((x, i) => { if (isNum(x) && x.v !== pb[i].v) out.num.push({ path, where: 'text', index: i, a: x.v, b: pb[i].v, ta: x.text, tb: pb[i].text }); });
     }
     return out;
   }
@@ -227,6 +227,24 @@ function fitAffine(points) {
   return ok ? { alpha: Number(alpha.toFixed(9)), beta: Number(beta.toFixed(9)) } : null;
 }
 
+// A number in text of a fixed width with leading zeros (String(n).padStart(w, '0')): every
+// observed text is all digits, of one length w >= 2, and some start with 0. It is shown with one
+// counter per digit, so the value must stay within 0..10^w - 1 over the view's whole range
+// (padStart never cuts digits off); 0 when the number is not such a one.
+function padWidth(points, fit, range) {
+  const ts = points.map((p) => p.t);
+  if (ts.some((t) => typeof t !== 'string' || !/^\d+$/.test(t))) return 0;
+  const w = ts[0].length;
+  if (w < 2 || w > 6 || ts.some((t) => t.length !== w) || !ts.some((t) => t[0] === '0')) return 0;
+  return [range.lo, range.hi].every((v) => { const y = fit.alpha * v + fit.beta; return y >= 0 && y <= 10 ** w - 1; }) ? w : 0;
+}
+// fitAffine, with the width of a zero-padded text number (pad)
+function fitSite(points, range) {
+  const fit = fitAffine(points);
+  const pad = fit ? padWidth(points, fit, range) : 0;
+  return pad ? { ...fit, pad } : fit;
+}
+
 // Values to probe a view with: around the base, plus both ends of its range.
 function probes(base, range) {
   const vals = [base + 1, base + 2, base - 1, base - 2, range.lo, range.hi, Math.round((range.lo + range.hi) / 2)];
@@ -271,8 +289,8 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
       ignored.push(...d.ignored.map((s) => ({ ...s, view: v.name })));
       for (const s of d.num) {
         const k = siteKey(s);
-        if (!sites.has(k)) sites.set(k, { site: s, points: [{ v: base[v.name], y: s.a }] });
-        sites.get(k).points.push({ v: x, y: s.b });
+        if (!sites.has(k)) sites.set(k, { site: s, points: [{ v: base[v.name], y: s.a, t: s.ta }] });
+        sites.get(k).points.push({ v: x, y: s.b, t: s.tb });
       }
     }
     // a site whose number is not affine in the view turns its element into a variant region
@@ -379,12 +397,12 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
           if (d.struct.length) return { view: v.name, why: d.struct[0].why };
           for (const s of d.num) {
             const k = siteKey(s);
-            if (!pts.has(k)) pts.set(k, { site: s, points: [{ v: b0, y: s.a }] });
-            pts.get(k).points.push({ v: x, y: s.b });
+            if (!pts.has(k)) pts.set(k, { site: s, points: [{ v: b0, y: s.a, t: s.ta }] });
+            pts.get(k).points.push({ v: x, y: s.b, t: s.tb });
           }
         }
         for (const { site, points } of pts.values()) {
-          const fit = points.length >= 3 && fitAffine(points);
+          const fit = points.length >= 3 && fitSite(points, v.range);
           if (!fit) return { view: v.name, why: 'nonaffine' };
           found.push([variant, site, v.name, fit]);
         }
@@ -428,7 +446,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
     for (const { site, points } of numeric.get(v.name).values()) {
       if (inSwitch(site.path)) continue;
       if (regions.get(v.name)?.some((p) => isPrefix(p, site.path))) continue;
-      bind(nodeAt(template, site.path), site, v.name, fitAffine(points));
+      bind(nodeAt(template, site.path), site, v.name, fitSite(points, v.range));
     }
   }
   // replace switch regions (deepest first, so paths stay valid)
@@ -515,7 +533,8 @@ export function instantiate(template, values, { ignore = new Set(template.ignore
     const copy = { ...node, children: node.children?.map(fill).filter(Boolean) };
     if (node.binds) {
       for (const b of node.binds) {
-        const val = String(Number((b.alpha * values[b.view] + b.beta).toFixed(9)));
+        const num = String(Number((b.alpha * values[b.view] + b.beta).toFixed(9)));
+        const val = b.pad ? num.padStart(b.pad, '0') : num;
         if (b.where === 'text') { const p = tokenize(copy.value); p[b.index] = val; copy.value = p.join(''); }
         else {
           const name = b.where.slice(5);
@@ -568,6 +587,7 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
     return b.beta === 0 ? a : `${a} + ${b.beta}`;
   };
   const rules = [];
+  const pads = new Set(); // widths of zero-padded text numbers
   let variantBytes = 0;
   let interpolatedSites = 0;
   const renamed = []; // { cls, ids: [[from, to]] } per variant whose SVG ids were renamed
@@ -600,7 +620,7 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
       if (!props.length) return attrs;
       const style = attrs.findIndex(([k]) => k === 'style');
       if (style < 0) return [...attrs, ['style', props.join(';')]];
-      return attrs.map(([k, v], i) => (i === style ? [k, `${v.replace(/;s*$/, '')};${props.join(';')}`] : [k, v]));
+      return attrs.map(([k, v], i) => (i === style ? [k, `${v.replace(/;\s*$/, '')};${props.join(';')}`] : [k, v]));
     },
     text(n) {
       const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -611,6 +631,13 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
         const b = textBinds.find((t) => t.index === i);
         if (!b) return esc(String(x));
         if (!Number.isInteger(b.alpha) || !Number.isInteger(b.beta)) throw new UiError('UI_NONINTEGER_TEXT', `a number in the text "${n.value}" is not an integer function of view "${b.view}"; text numbers are shown with CSS counters, which need integers`);
+        if (b.pad) {
+          // one counter per digit, most significant first (the value is within 0..10^pad - 1)
+          pads.add(b.pad);
+          const value = b.alpha === 1 && b.beta === 0 ? `var(--${viewVar(b.view)})` : `(${expr(b)})`;
+          const digit = (k) => (k === 0 ? `calc(mod(${value}, 10))` : `calc(mod(round(down, ${value} / ${10 ** k}), 10))`);
+          return `<rr-n class="rr-p${b.pad}" style="counter-reset:${Array.from({ length: b.pad }, (_, k) => `rr-d${k} ${digit(k)}`).join(' ')}"></rr-n>`;
+        }
         return `<rr-n style="counter-reset:rr-n ${b.alpha === 1 && b.beta === 0 ? `var(--${viewVar(b.view)})` : `calc(${expr(b)})`}"></rr-n>`;
       }).join('');
     },
@@ -630,6 +657,7 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
     },
   };
   const markup = toXhtml(template, { hooks });
-  const css = `.rr-c { display: none; }\n.rr-c.rr-d { display: contents; }\nrr-n::after { content: counter(rr-n); }\n${rules.join('\n')}\n`;
+  const padRules = [...pads].sort((a, b) => a - b).map((w) => `rr-n.rr-p${w}::after { content: ${Array.from({ length: w }, (_, i) => `counter(rr-d${w - 1 - i})`).join(' ')}; }`);
+  const css = `.rr-c { display: none; }\n.rr-c.rr-d { display: contents; }\nrr-n::after { content: counter(rr-n); }\n${[...padRules, ...rules].join('\n')}\n`;
   return { markup, css, variantBytes, renamed, interpolatedSites };
 }

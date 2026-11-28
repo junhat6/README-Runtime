@@ -67,7 +67,8 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    `uses`), `bitwise` (per-bit and/or/xor) and `guards`; `STEP_LARGE_CSS` in `step.warnings` when
    one step is above 50 kB.
 4. `demo.tsx`: render the project's own components with props computed from the views. Numbers in
-   style values or text may be any `a*view + b`, and so may numbers in these SVG attributes (bound
+   style values or text may be any `a*view + b` (a zero-padded one, `String(n).padStart(5, '0')`, too:
+   one counter per digit, if every value of the view's range fits the width), and so may numbers in these SVG attributes (bound
    as CSS properties, measured in three engines by bench/svg-binding.mjs): cx/cy/r of circle,
    cx/cy/rx/ry of ellipse, x/y/width/height/rx/ry of rect, opacity, fill-/stroke-opacity,
    stroke-width, stroke-dasharray (one number), stroke-dashoffset, font-size (not line x1..,

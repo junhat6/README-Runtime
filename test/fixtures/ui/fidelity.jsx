@@ -1,6 +1,7 @@
 // Browser regression for #7: numeric React lengths at zero, compressed class choices,
-// conditional child slices, SVG definitions inside a variable-length fragment, and a gradient
-// referenced from a sibling <svg> next to a conditional child (both stay inside the variants).
+// conditional child slices, SVG definitions inside a variable-length fragment, a gradient
+// referenced from a sibling <svg> next to a conditional child (both stay inside the variants),
+// and zero-padded text numbers (padStart: one counter per digit).
 // Form controls are checked by test/ui-fidelity.test.js (markup) only: Chromium sizes a
 // <textarea> revealed by a container query in an <img> differently between runs.
 export default function Fidelity({ dx, on, sel }) {
@@ -20,5 +21,6 @@ export default function Fidelity({ dx, on, sel }) {
       <svg width="60" height="30"><rect width="60" height="30" fill="url(#sib)" /></svg>
     </section>
     <footer style={{ height: 20, background: '#abc' }} />
+    <p style={{ margin: 0, font: '14px sans-serif' }}>{String(dx).padStart(3, '0')} / {String(sel).padStart(2, '0')}</p>
   </main>;
 }

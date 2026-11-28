@@ -131,6 +131,25 @@ test('UI_TOO_MANY_VARIANTS names the element, each view\'s values and the run\'s
   assert.deepEqual(info.discrete.map((x) => [x.views, x.combinations]).sort(), [[['d0'], 19], [['d1'], 19], [['over'], 2]]);
 });
 
+test('zero-padded text numbers (padStart) are shown with one counter per digit, when they fit the width (#7, #12)', async (t) => {
+  // scores and clocks: "00316", "05:09". They made UI_VERIFY (the zeros were lost) or variants.
+  const bundle = await component(t, `export default function Demo({ s, m, sec }) {
+    return <div style={{ width: 200, height: 30 }}><b>{String(s).padStart(5, '0')}</b> <i>{String(m).padStart(2, '0')}:{String(sec * 2 + 1).padStart(3, '0')}</i></div>;
+  }`);
+  const views = [view('s', 0, 999), view('m', 0, 59), view('sec', 0, 59)];
+  const { template, info } = inferTemplate(bundle, views, { base: { s: 0, m: 0, sec: 0 } });
+  assert.equal(info.discrete.length, 0);
+  const { markup, css } = serialize(template);
+  assert.match(markup, /<b><rr-n class="rr-p5" style="counter-reset:rr-d0 calc\(mod\(var\(--v_s\), 10\)\) rr-d1 calc\(mod\(round\(down, var\(--v_s\) \/ 10\), 10\)\) rr-d2 calc\(mod\(round\(down, var\(--v_s\) \/ 100\), 10\)\) rr-d3 [^"]* rr-d4 calc\(mod\(round\(down, var\(--v_s\) \/ 10000\), 10\)\)"><\/rr-n><\/b>/);
+  assert.match(markup, /rr-d0 calc\(mod\(\(var\(--v_sec\) \* 2 \+ 1\), 10\)\)/);
+  assert.match(css, /rr-n\.rr-p2::after \{ content: counter\(rr-d1\) counter\(rr-d0\); \}\nrr-n\.rr-p3::after \{ content: counter\(rr-d2\) counter\(rr-d1\) counter\(rr-d0\); \}\nrr-n\.rr-p5::after \{ content: counter\(rr-d4\) counter\(rr-d3\) counter\(rr-d2\) counter\(rr-d1\) counter\(rr-d0\); \}/);
+  for (const v of [{ s: 0, m: 0, sec: 0 }, { s: 7, m: 5, sec: 4 }, { s: 999, m: 59, sec: 59 }]) assert.equal(instantiate(template, v), direct(bundle, v));
+  // a value beyond the width over the view's range (padStart does not cut it) is not padded
+  // with counters; it fails as before instead of showing wrong digits
+  const wide = await component(t, 'export default function W({ n }) { return <div style={{ width: 100, height: 20 }}>{String(n).padStart(3, "0")}</div>; }');
+  assert.throws(() => inferTemplate(wide, [view('n', 0, 5000)], { base: { n: 0 } }), (e) => e.code === 'UI_VERIFY');
+});
+
 test('numbers in SVG geometry and paint attributes follow the views as CSS properties, without variants (#12)', async (t) => {
   // React writes SVG numbers as attributes (cx={x}); every one used to make the whole <svg> a
   // variant. (A view of two values keeps making variants, in HTML too: affinity needs 3 points.) bench/svg-binding.mjs: these are CSS properties all three engines apply in an <img>.
