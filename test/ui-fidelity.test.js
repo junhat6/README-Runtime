@@ -131,6 +131,33 @@ test('UI_TOO_MANY_VARIANTS names the element, each view\'s values and the run\'s
   assert.deepEqual(info.discrete.map((x) => [x.views, x.combinations]).sort(), [[['d0'], 19], [['d1'], 19], [['over'], 2]]);
 });
 
+test('numbers in SVG geometry and paint attributes follow the views as CSS properties, without variants (#12)', async (t) => {
+  // React writes SVG numbers as attributes (cx={x}); every one used to make the whole <svg> a
+  // variant. (A view of two values keeps making variants, in HTML too: affinity needs 3 points.) bench/svg-binding.mjs: these are CSS properties all three engines apply in an <img>.
+  const bundle = await component(t, `export default function Chart({ h, x, k }) {
+    return <div style={{ width: 200, height: 100 }}><svg width="200" height="100">
+      <rect x={10} y={90 - h} width={20} height={h} rx={2} fill="#2a7" />
+      <circle cx={20 + x} cy={40} r={4 + k * 2} opacity={k / 5} fill="#36c" />
+      <ellipse cx={150} cy={70} rx={5 + x / 4} ry={6} fill="none" stroke="#c63" strokeWidth={1 + k} strokeDashoffset={x} strokeDasharray={3 + k} />
+      <text x={160} y={20} fontSize={10 + k * 4}>A</text>
+    </svg></div>;
+  }`);
+  const views = [view('h', 0, 80), view('x', 0, 150), view('k', 0, 4)];
+  const { template, info } = inferTemplate(bundle, views, { base: { h: 10, x: 0, k: 0 } });
+  assert.equal(info.discrete.length, 0, JSON.stringify(info.discrete));
+  const { markup } = serialize(template);
+  // the attribute keeps its first value; the property of the same name follows the view
+  assert.match(markup, /<rect x="10" y="80" width="20" height="10" rx="2" fill="#2a7" style="y:calc\(\(var\(--v_h\) \* -1 \+ 90\) \* 1px\);height:calc\(\(var\(--v_h\)\) \* 1px\)"/);
+  assert.match(markup, /<circle cx="20" cy="40" r="4" opacity="0" fill="#36c" style="cx:calc\(\(var\(--v_x\) \+ 20\) \* 1px\);r:calc\(\(var\(--v_k\) \* 2 \+ 4\) \* 1px\);opacity:calc\(var\(--v_k\) \* 0\.2\)"/);
+  assert.match(markup, /style="rx:calc\(\(var\(--v_x\) \* 0\.25 \+ 5\) \* 1px\);stroke-width:calc\(\(var\(--v_k\) \+ 1\) \* 1px\);stroke-dashoffset:calc\(\(var\(--v_x\)\) \* 1px\);stroke-dasharray:calc\(\(var\(--v_k\) \+ 3\) \* 1px\)"/);
+  assert.match(markup, /<text x="160" y="20" font-size="10" style="font-size:calc\(\(var\(--v_k\) \* 4 \+ 10\) \* 1px\)">A<\/text>/);
+  for (const v of [{ h: 0, x: 0, k: 0 }, { h: 80, x: 150, k: 4 }, { h: 37, x: 73, k: 3 }]) assert.equal(instantiate(template, v), direct(bundle, v));
+  // an attribute some engine ignores as a property stays a variant: a <line>'s x1
+  const line = await component(t, 'export default function L({ x }) { return <div style={{ width: 100, height: 20 }}><svg width="100" height="20"><line x1={x} y1="0" x2="100" y2="20" stroke="#000" /></svg></div>; }');
+  assert.equal(inferTemplate(line, [view('x', 0, 9)], { base: { x: 0 } }).info.discrete.length, 1);
+  assert.throws(() => inferTemplate(line, [view('x', 0, 100)], { base: { x: 0 } }), (e) => e.code === 'UI_NONLINEAR' && /"x1".*circle and ellipse/.test(e.message));
+});
+
 test('a stylesheet that selects on direct children keeps variants where they were inferred; sizes are UTF-8 bytes', async (t) => {
   // shared parents would put a wrapper between <ul> and its <li>: .list > li and .list:empty
   // would stop matching. The card keeps the variants at the inferred region (the whole <ul>).

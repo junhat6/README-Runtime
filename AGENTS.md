@@ -67,7 +67,11 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    `uses`), `bitwise` (per-bit and/or/xor) and `guards`; `STEP_LARGE_CSS` in `step.warnings` when
    one step is above 50 kB.
 4. `demo.tsx`: render the project's own components with props computed from the views. Numbers in
-   style values or text may be any `a*view + b`; anything else (class names, texts, whether an element
+   style values or text may be any `a*view + b`, and so may numbers in these SVG attributes (bound
+   as CSS properties, measured in three engines by bench/svg-binding.mjs): cx/cy/r of circle,
+   cx/cy/rx/ry of ellipse, x/y/width/height/rx/ry of rect, opacity, fill-/stroke-opacity,
+   stroke-width, stroke-dasharray (one number), stroke-dashoffset, font-size (not line x1..,
+   text/use/image/nested svg x/y, path d, points); anything else (class names, texts, whether an element
    exists) needs a view with at most 64 values. Give the root element an inline width/height in px.
    Keep each part that changes on its own (an obstacle, the score, a sprite's pose) in its own
    element: views that change the same element, or one inside the other, are enumerated together,

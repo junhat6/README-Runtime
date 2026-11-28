@@ -40,6 +40,7 @@ export const UI_SUITES = [
   { label: 'air-drawing', config: 'readme-runtime.json', card: 'air-drawing' },
   { label: 'mockcraft-state', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-state' },
   { label: 'fidelity', config: 'test/fixtures/ui/fidelity.json', card: 'fidelity' },
+  { label: 'svg-chart', config: 'test/fixtures/ui/svg-chart.json', card: 'svg-chart' },
   { label: 'mockcraft-square', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-square' },
   { label: 'mockcraft-state-cover', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-state', layout: 'aspect=square,width=480,fit=cover' },
   { label: 'fluid-portrait', config: 'examples/fluid/readme-runtime.json', card: 'fluid-portrait' },

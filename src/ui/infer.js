@@ -117,6 +117,10 @@ function compare(a, b, ctx, path = [], out = { num: [], struct: [], ignored: [] 
       if (va === vb) return;
       if (QUIET(k) && !ctx.visual(k)) { out.ignored.push({ path, attr: k }); return; }
       const pa = k === 'style' ? styleTokens(va) : tokenize(va), pb = k === 'style' ? styleTokens(vb) : tokenize(vb);
+      if (ctx.svg && svgCssAttr(a.tag, k) && pa.length === 1 && pb.length === 1 && isNum(pa[0]) && isNum(pb[0])) {
+        out.num.push({ path, where: `attr:${k}`, index: 0, a: pa[0].v, b: pb[0].v, continuous: true, svgCss: true });
+        return;
+      }
       if (k !== 'style' || skeleton(pa) !== skeleton(pb)) {
         const why = k === 'style' && unitlessZero(va, vb) ? 'unit-zero' : ctx.svg && skeleton(pa) === skeleton(pb) ? `svg-attr:${k}` : `attr:${k}`;
         out.struct.push({ path, why });
@@ -144,7 +148,7 @@ function unitlessZero(a, b) {
 function because(why) {
   if (why === 'svg-text') return 'a number in SVG text changes, and CSS counters do not work inside SVG: show it in an HTML element, or use a view with at most 64 values';
   if (why === 'unit-zero') return 'React writes 0 without a unit (e.g. "left:0" but "left:4px"), so the style changes form at 0: avoid exactly 0 (e.g. start at 1) or put the value in a transform';
-  if (why?.startsWith('svg-attr:')) return `a number in the SVG attribute "${why.slice(9)}" changes; only numbers in style and HTML text can be bound: move it to style (e.g. a transform)`;
+  if (why?.startsWith('svg-attr:')) return `a number in the SVG attribute "${why.slice(9)}" changes; in SVG only numbers in style, in cx/cy/r of circle and ellipse (rx/ry), x/y/width/height/rx/ry of rect, and in opacity, fill-/stroke-opacity, stroke-width, stroke-dasharray, stroke-dashoffset and font-size can be bound: use one of those, or move it to style (e.g. a transform)`;
   if (why === 'text') return 'a text changes form, not only a number in it (zero padding, decimals, separators or words)';
   if (why?.startsWith('attr:')) return `the attribute "${why.slice(5)}" changes`;
   return 'it changes in a way that is not affine';
@@ -180,6 +184,17 @@ function describeElement(tree, p) {
   const text = parts.join(' > ');
   return !parts.length ? 'the root' : text.length > 160 ? `... > ${parts.slice(-3).join(' > ')}` : text;
 }
+
+// SVG attributes that are also CSS properties applied by Chromium, Firefox and WebKit inside an
+// <img>, for a value given as calc(var(--view) ...), static, from an animation and while it runs
+// (bench/svg-binding.mjs, bench/results/svg-binding.json): a single number in one of them binds
+// like a number in style. The card keeps the attribute and sets the property, which wins. Not
+// here because some engine ignores the property: x/y/width/height of a nested <svg>, <use>,
+// <text>, <image>; x1/y1/x2/y2 of <line>; d; points.
+const SVG_GEOMETRY = { circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], rect: ['x', 'y', 'width', 'height', 'rx', 'ry'] };
+const SVG_PAINT = ['opacity', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'font-size'];
+export const SVG_UNITLESS = new Set(['opacity', 'fill-opacity', 'stroke-opacity']);
+export const svgCssAttr = (tag, name) => SVG_GEOMETRY[tag.toLowerCase()]?.includes(name) || SVG_PAINT.includes(name);
 
 const siteKey = (s) => `${pathKey(s.path)}|${s.where}|${s.index}`;
 
@@ -339,7 +354,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   const regionOf = (props, p) => nodeAt(draw(props), p);
   const bind = (node, site, view, fit) => {
     node.binds ??= [];
-    node.binds.push({ where: site.where, index: site.index, view, ...(site.continuous ? { continuous: true } : {}), ...fit });
+    node.binds.push({ where: site.where, index: site.index, view, ...(site.continuous ? { continuous: true } : {}), ...(site.svgCss ? { svgCss: true } : {}), ...fit });
   };
 
   // Inside a switch, the other views are probed again in every variant: a number or an
@@ -558,10 +573,19 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
   const renamed = []; // { cls, ids: [[from, to]] } per variant whose SVG ids were renamed
   const hooks = {
     attrs(n) {
-      // all bindings of one attribute index into the tokens of its original value
-      return n.attrs.map(([k, v]) => {
+      // all bindings of one attribute index into the tokens of its original value; a bound SVG
+      // attribute keeps its value and gets a CSS property of the same name
+      const props = [];
+      const attrs = n.attrs.map(([k, v]) => {
         const binds = (n.binds ?? []).filter((b) => b.where === `attr:${k}`);
         if (!binds.length) return [k, v];
+        if (binds[0].svgCss) {
+          const b = binds[0];
+          const lv = b.continuous ? lerpVar?.(b.view) : null;
+          if (lv) interpolatedSites++;
+          props.push(`${k}:${SVG_UNITLESS.has(k) ? `calc(${expr(b, lv || viewVar(b.view))})` : `calc((${expr(b, lv || viewVar(b.view))}) * 1px)`}`);
+          return [k, v];
+        }
         const p = k === 'style' ? styleTokens(v) : tokenize(v);
         for (const b of binds) {
           const lv = b.continuous ? lerpVar?.(b.view) : null;
@@ -573,6 +597,10 @@ export function templateToXhtml(template, viewVar, { lerpVar = null } = {}) {
         }
         return [k, p.join('')];
       });
+      if (!props.length) return attrs;
+      const style = attrs.findIndex(([k]) => k === 'style');
+      if (style < 0) return [...attrs, ['style', props.join(';')]];
+      return attrs.map(([k, v], i) => (i === style ? [k, `${v.replace(/;s*$/, '')};${props.join(';')}`] : [k, v]));
     },
     text(n) {
       const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

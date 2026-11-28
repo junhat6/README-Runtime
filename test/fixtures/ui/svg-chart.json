@@ -1,0 +1,14 @@
+{
+  "cards": [{
+    "name": "svg-chart",
+    "wasm": "../../../examples/mockcraft/logic.wasm",
+    "export": "step",
+    "init": 1536,
+    "steps": 160,
+    "loops": "infinite",
+    "ui": {
+      "entry": "svg-chart.jsx",
+      "views": { "dx": "view_dx", "dy": "view_dy", "sel": "view_sel", "hits": "view_hits" }
+    }
+  }]
+}

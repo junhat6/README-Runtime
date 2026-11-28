@@ -1,0 +1,1506 @@
+{
+  "date": "2026-11-28",
+  "conditions": "img, image/svg+xml, GitHub CSP, JavaScript off, DPR 1; --v is a registered <integer> (40)",
+  "browsers": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "table": {
+        "native-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "native-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "html-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "html-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        }
+      },
+      "moving": {
+        "native": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": true,
+          "foreignObject x": true,
+          "use x": true,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        },
+        "html": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": true,
+          "use x": true,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        }
+      }
+    },
+    "firefox": {
+      "version": "159.0",
+      "table": {
+        "native-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "native-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "html-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        },
+        "html-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "yes"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "yes"
+          }
+        }
+      },
+      "moving": {
+        "native": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": true,
+          "foreignObject x": true,
+          "use x": true,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        },
+        "html": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": true,
+          "use x": true,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        }
+      }
+    },
+    "webkit": {
+      "version": "27.2",
+      "table": {
+        "native-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "no"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "no"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "no"
+          }
+        },
+        "native-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "no"
+          },
+          "foreignObject x": {
+            "result": "yes"
+          },
+          "use x": {
+            "result": "no"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "no"
+          }
+        },
+        "html-static": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "no"
+          },
+          "use x": {
+            "result": "no"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "no"
+          }
+        },
+        "html-animation": {
+          "circle cx": {
+            "result": "yes"
+          },
+          "circle cy": {
+            "result": "yes"
+          },
+          "circle r": {
+            "result": "yes"
+          },
+          "ellipse rx": {
+            "result": "yes"
+          },
+          "ellipse ry": {
+            "result": "yes"
+          },
+          "ellipse cx": {
+            "result": "yes"
+          },
+          "ellipse cy": {
+            "result": "yes"
+          },
+          "rect x": {
+            "result": "yes"
+          },
+          "rect y": {
+            "result": "yes"
+          },
+          "rect width": {
+            "result": "yes"
+          },
+          "rect height": {
+            "result": "yes"
+          },
+          "rect rx": {
+            "result": "yes"
+          },
+          "rect ry": {
+            "result": "yes"
+          },
+          "nested svg x": {
+            "result": "no"
+          },
+          "nested svg width": {
+            "result": "no"
+          },
+          "image x": {
+            "result": "no"
+          },
+          "use x": {
+            "result": "no"
+          },
+          "text x": {
+            "result": "no"
+          },
+          "line x1": {
+            "result": "no"
+          },
+          "transform translate": {
+            "result": "yes"
+          },
+          "transform rotate": {
+            "result": "yes"
+          },
+          "transform scale": {
+            "result": "yes"
+          },
+          "opacity": {
+            "result": "yes"
+          },
+          "fill-opacity": {
+            "result": "yes"
+          },
+          "stroke-opacity": {
+            "result": "yes"
+          },
+          "g opacity": {
+            "result": "yes"
+          },
+          "circle stroke-width": {
+            "result": "yes"
+          },
+          "stroke-width": {
+            "result": "yes"
+          },
+          "stroke-dasharray": {
+            "result": "yes"
+          },
+          "stroke-dashoffset": {
+            "result": "yes"
+          },
+          "fill rgb()": {
+            "result": "yes"
+          },
+          "font-size": {
+            "result": "yes"
+          },
+          "d path() (static)": {
+            "result": "no"
+          }
+        }
+      },
+      "moving": {
+        "native": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": false,
+          "foreignObject x": true,
+          "use x": false,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        },
+        "html": {
+          "circle cx": true,
+          "circle cy": true,
+          "circle r": true,
+          "ellipse rx": true,
+          "ellipse ry": true,
+          "ellipse cx": true,
+          "ellipse cy": true,
+          "rect x": true,
+          "rect y": true,
+          "rect width": true,
+          "rect height": true,
+          "rect rx": true,
+          "rect ry": true,
+          "nested svg x": false,
+          "nested svg width": false,
+          "image x": false,
+          "use x": false,
+          "text x": false,
+          "line x1": false,
+          "transform translate": true,
+          "transform rotate": true,
+          "transform scale": true,
+          "opacity": true,
+          "fill-opacity": true,
+          "stroke-opacity": true,
+          "g opacity": true,
+          "circle stroke-width": true,
+          "stroke-width": true,
+          "stroke-dasharray": true,
+          "stroke-dashoffset": true,
+          "fill rgb()": true,
+          "font-size": true,
+          "d path() (static)": false
+        }
+      }
+    }
+  },
+  "cases": [
+    "circle cx",
+    "circle cy",
+    "circle r",
+    "ellipse rx",
+    "ellipse ry",
+    "ellipse cx",
+    "ellipse cy",
+    "rect x",
+    "rect y",
+    "rect width",
+    "rect height",
+    "rect rx",
+    "rect ry",
+    "nested svg x",
+    "nested svg width",
+    "image x",
+    "foreignObject x",
+    "use x",
+    "text x",
+    "line x1",
+    "transform translate",
+    "transform rotate",
+    "transform scale",
+    "opacity",
+    "fill-opacity",
+    "stroke-opacity",
+    "g opacity",
+    "circle stroke-width",
+    "stroke-width",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "fill rgb()",
+    "font-size",
+    "d path() (static)"
+  ]
+}

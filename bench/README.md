@@ -318,6 +318,18 @@ https://github.com/otonasi-muonn/README-Runtime を開き、カードの UI 部�
 - **離散と連続の分離・終端安全性**: テキストカウンタ（`<rr-n>`）、`@container style()` スイッチ、整数専用 CSS プロパティ（`z-index`, `order`, `grid-*`, `columns`, `repeat()`）は離散 `--rview_<v>`（`<integer>`）のまま維持します。また `--rlg = Z - E` により、`halt` 後・`hold` 中・有限再生終了時、および `trap` / `OUT OF RANGE` の**直前ステップ**（`errAt - 1`）では `--rgo = 0` となり、不正な次状態への補間は発生しません。`periodic`（`hold = 0`・無限ループ・全初期値が周期軌道）では最終ステップ `x_steps` から `x_0` へ切れ目なく補間折り返しを行います。
 - **トレードオフ**: 補間有効時は `<img>` がフレームレートで再ラスタライズされるため、再生中の CPU と Chromium `paint` 時間が増加します（既定の `"loops": "auto"` では約1分後に `.C` と `.rr-ui` の両アニメーションが `forwards` で終了し、停止後の CPU は 0% になります）。
 
+## SVG の属性を CSS で束縛できるか（#12、2026-11-29）
+
+React の SVG は数値を属性に書く（`<circle cx={x}>`）。属性には `calc()` を書けないので、同名の CSS プロパティ（`cx: calc(var(--view) * 1px)`）で上書きできるかを、[`svg-binding.mjs`](svg-binding.mjs) で測った（結果: [`results/svg-binding.json`](results/svg-binding.json)）。条件: Playwright 1.65 の Chromium 159・Firefox 159・WebKit 27.2、`<img>`、`image/svg+xml`、GitHub と同じ CSP、JavaScript なし、DPR 1。`--v` はカードと同じ登録済み `<integer>`（40）で、静的な値・一時停止したアニメーションの値の2通りを、属性で同じ値を書いた参照と画素で比較し、さらに再生中に要素が動くか（600 ms 間の2枚）を見た。カード直下の SVG と、`foreignObject` の HTML 内のインライン SVG（React 部品の SVG がある場所）の両方。
+
+| 結果 | 属性・プロパティ |
+|---|---|
+| 3エンジンとも、両方の場所・すべての条件で属性と同じ描画 | `circle` の `cx`・`cy`・`r`、`ellipse` の `cx`・`cy`・`rx`・`ry`、`rect` の `x`・`y`・`width`・`height`・`rx`・`ry`、`transform`（translate・rotate・scale）、`opacity`（`g` を含む）・`fill-opacity`・`stroke-opacity`、`stroke-width`・`stroke-dasharray`・`stroke-dashoffset`、`fill: rgb(calc(…), …)`、`font-size`、`foreignObject` の `x`（カード直下のみ測定） |
+| WebKit だけ無視 | `use` と `image` の `x`、`d: path(…)`（`calc()` を含まない値でも） |
+| 3エンジンとも無視 | 入れ子の `svg` の `x`・`width`、`text` の `x`、`line` の `x1` |
+
+UI の推定は、1つ目の行のうち属性で書ける数値（`transform` と色を除く）を、属性を残したまま同名のプロパティに束縛する（`src/ui/infer.js` の `SVG_GEOMETRY`・`SVG_PAINT`）。以前は1つの数値の変化で `<svg>` 全体が値ごとの変種になり、値が65通り以上なら `UI_NONLINEAR` で失敗していた（`test/fixtures/ui/svg-chart.jsx` は以前は `UI_NONLINEAR`、今は変種なし・要素 8 で、3エンジンの画素比較 51/51）。実機の Safari・iOS は未測定。
+
 ## 条件
 
 - **同じUI**: mockcraft カード（UIdesign の実コンポーネント、[`examples/mockcraft`](../examples/mockcraft)）。録画は、同じWasmで各状態を計算し、同じReactコンポーネントと同じCSSをヘッドレスChromiumのページに描画してスクリーンショットします（アプリを録画するのと同じ方法、[`record.mjs`](record.mjs)）。UI 部分は同じで、Firefox・WebKit では画素単位で一致します。カードの枠（タイトルと STEP 表示）は簡略化した HTML です。
