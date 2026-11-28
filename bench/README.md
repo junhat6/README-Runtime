@@ -330,6 +330,20 @@ React の SVG は数値を属性に書く（`<circle cx={x}>`）。属性には 
 
 UI の推定は、1つ目の行のうち属性で書ける数値（`transform` と色を除く）を、属性を残したまま同名のプロパティに束縛する（`src/ui/infer.js` の `SVG_GEOMETRY`・`SVG_PAINT`）。以前は1つの数値の変化で `<svg>` 全体が値ごとの変種になり、値が65通り以上なら `UI_NONLINEAR` で失敗していた（`test/fixtures/ui/svg-chart.jsx` は以前は `UI_NONLINEAR`、今は変種なし・要素 8 で、3エンジンの画素比較 51/51）。実機の Safari・iOS は未測定。
 
+### SVG と HTML で同じグラフを描いたときの負荷（[`svg-vs-html.mjs`](svg-vs-html.mjs)、[`results/svg-vs-html.json`](results/svg-vs-html.json)）
+
+同じ view（mockcraft の `logic.wasm`、160 ステップ、150 ms、無限ループ）で、`svg-chart.jsx`（SVG の属性）と、同じ図形を `style` で置いた HTML の要素で描いたカードを比べた（HTML 版は破線の模様が SVG と違うため、絵は近いが同一ではない）。条件は `state.mjs` と同じ（初回表示は時計を最後のステップに固定、CPU は再生中 5 秒、Windows のデスクトップ1台、各3回の中央値）。
+
+| | SVG の属性 | HTML の要素 |
+|---|---|---|
+| サイズ（raw / gzip） | 48,108 / 6,396 B | 48,224 / 6,386 B |
+| UI の要素 / 表示部分の要素 / 変種 / `@container` | 8 / 36 / 0 / 0 | 8 / 36 / 0 / 0 |
+| 初回表示 Chromium / Firefox / WebKit | 45 / 57 / 86 ms | 44 / 55 / 85 ms |
+| 再生中の CPU（1コア＝100%） | 4.6 / 7.2 / 7.0 % | 5.5 / 7.6 / 6.4 % |
+| Chromium のスタイル計算 | 13.1 ms/秒 | 13.1 ms/秒 |
+
+この部品では差は計測誤差の範囲（CPU は回ごとに 3.9〜12.3% ばらつく）で、SVG が軽いとは言えない。違いは書き方にある。HTML では円の左上が `cx - r` になり2つの view に依存するので束縛できず（1つの数値は1つの view の一次式）、中心に置いた要素を `translate(-50%, -50%)` でずらす形に直す必要があった。SVG では `cx` と `r` が別の属性なので、React の部品をそのまま使える。
+
 ## 条件
 
 - **同じUI**: mockcraft カード（UIdesign の実コンポーネント、[`examples/mockcraft`](../examples/mockcraft)）。録画は、同じWasmで各状態を計算し、同じReactコンポーネントと同じCSSをヘッドレスChromiumのページに描画してスクリーンショットします（アプリを録画するのと同じ方法、[`record.mjs`](record.mjs)）。UI 部分は同じで、Firefox・WebKit では画素単位で一致します。カードの枠（タイトルと STEP 表示）は簡略化した HTML です。

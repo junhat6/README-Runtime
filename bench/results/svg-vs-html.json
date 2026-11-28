@@ -1,0 +1,216 @@
+{
+ "environment": {
+  "date": "2026-11-28T18:14:57.110Z",
+  "os": "Windows_NT 10.0.26200 x64",
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics      (16 threads)",
+  "ramGB": 31.3,
+  "node": "v24.19.0",
+  "ffmpeg": null,
+  "git": "git version 2.49.0.windows.1"
+ },
+ "windowMs": 5000,
+ "repeat": 3,
+ "cards": {
+  "svg": {
+   "file": "svg.svg",
+   "N": 160,
+   "raw": 48108,
+   "gzip": 6396,
+   "brotli": 4100,
+   "displayElements": 36,
+   "containerRules": 0,
+   "variants": 0,
+   "uiElements": 8
+  },
+  "html": {
+   "file": "html.svg",
+   "N": 160,
+   "raw": 48224,
+   "gzip": 6386,
+   "brotli": 4058,
+   "displayElements": 36,
+   "containerRules": 0,
+   "variants": 0,
+   "uiElements": 8
+  }
+ },
+ "engines": {
+  "chromium": {
+   "version": "159.0.8154.6",
+   "runs": {
+    "svg": [
+     {
+      "firstRenderMs": 65,
+      "cpuPercent": 5.7,
+      "workingSetMB": 362,
+      "styleMsPerS": 12.7
+     },
+     {
+      "firstRenderMs": 45,
+      "cpuPercent": 4.1,
+      "workingSetMB": 400,
+      "styleMsPerS": 13.2
+     },
+     {
+      "firstRenderMs": 45,
+      "cpuPercent": 4.6,
+      "workingSetMB": 401,
+      "styleMsPerS": 13.1
+     }
+    ],
+    "html": [
+     {
+      "firstRenderMs": 45,
+      "cpuPercent": 4.9,
+      "workingSetMB": 378,
+      "styleMsPerS": 13
+     },
+     {
+      "firstRenderMs": 44,
+      "cpuPercent": 5.8,
+      "workingSetMB": 380,
+      "styleMsPerS": 13.1
+     },
+     {
+      "firstRenderMs": 44,
+      "cpuPercent": 5.5,
+      "workingSetMB": 402,
+      "styleMsPerS": 13.2
+     }
+    ]
+   },
+   "median": {
+    "svg": {
+     "firstRenderMs": 45,
+     "cpuPercent": 4.6,
+     "workingSetMB": 400,
+     "styleMsPerS": 13.1
+    },
+    "html": {
+     "firstRenderMs": 44,
+     "cpuPercent": 5.5,
+     "workingSetMB": 380,
+     "styleMsPerS": 13.1
+    }
+   }
+  },
+  "firefox": {
+   "version": "159.0",
+   "runs": {
+    "svg": [
+     {
+      "firstRenderMs": 80,
+      "cpuPercent": 12.3,
+      "workingSetMB": 521,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 57,
+      "cpuPercent": 7.2,
+      "workingSetMB": 554,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 55,
+      "cpuPercent": 3.9,
+      "workingSetMB": 558,
+      "styleMsPerS": null
+     }
+    ],
+    "html": [
+     {
+      "firstRenderMs": 53,
+      "cpuPercent": 9.2,
+      "workingSetMB": 541,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 56,
+      "cpuPercent": 7.6,
+      "workingSetMB": 547,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 55,
+      "cpuPercent": 7,
+      "workingSetMB": 559,
+      "styleMsPerS": null
+     }
+    ]
+   },
+   "median": {
+    "svg": {
+     "firstRenderMs": 57,
+     "cpuPercent": 7.2,
+     "workingSetMB": 554,
+     "styleMsPerS": null
+    },
+    "html": {
+     "firstRenderMs": 55,
+     "cpuPercent": 7.6,
+     "workingSetMB": 547,
+     "styleMsPerS": null
+    }
+   }
+  },
+  "webkit": {
+   "version": "27.2",
+   "runs": {
+    "svg": [
+     {
+      "firstRenderMs": 81,
+      "cpuPercent": 5,
+      "workingSetMB": 209,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 90,
+      "cpuPercent": 10,
+      "workingSetMB": 214,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 86,
+      "cpuPercent": 7,
+      "workingSetMB": 224,
+      "styleMsPerS": null
+     }
+    ],
+    "html": [
+     {
+      "firstRenderMs": 81,
+      "cpuPercent": 6.5,
+      "workingSetMB": 223,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 85,
+      "cpuPercent": 3.9,
+      "workingSetMB": 213,
+      "styleMsPerS": null
+     },
+     {
+      "firstRenderMs": 91,
+      "cpuPercent": 6.4,
+      "workingSetMB": 213,
+      "styleMsPerS": null
+     }
+    ]
+   },
+   "median": {
+    "svg": {
+     "firstRenderMs": 86,
+     "cpuPercent": 7,
+     "workingSetMB": 214,
+     "styleMsPerS": null
+    },
+    "html": {
+     "firstRenderMs": 85,
+     "cpuPercent": 6.4,
+     "workingSetMB": 213,
+     "styleMsPerS": null
+    }
+   }
+  }
+ }
+}

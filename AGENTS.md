@@ -71,8 +71,10 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    as CSS properties, measured in three engines by bench/svg-binding.mjs): cx/cy/r of circle,
    cx/cy/rx/ry of ellipse, x/y/width/height/rx/ry of rect, opacity, fill-/stroke-opacity,
    stroke-width, stroke-dasharray (one number), stroke-dashoffset, font-size (not line x1..,
-   text/use/image/nested svg x/y, path d, points); anything else (class names, texts, whether an element
-   exists) needs a view with at most 64 values. Give the root element an inline width/height in px.
+   text/use/image/nested svg x/y, path d, points). One number follows one view: `left: cx - r` with
+   `cx` and `r` from two views cannot be bound (centre it: a wrapper at `cx`, the shape moved by
+   `translate(-50%, -50%)`; in SVG, `cx` and `r` are separate). Anything else (class names, texts,
+   whether an element exists) needs a view with at most 64 values. Give the root element an inline width/height in px.
    Keep each part that changes on its own (an obstacle, the score, a sprite's pose) in its own
    element: views that change the same element, or one inside the other, are enumerated together,
    so their numbers of values multiply (`UI_TOO_MANY_VARIANTS` above 512 combinations; its
