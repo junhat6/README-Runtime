@@ -202,6 +202,31 @@ const siteKey = (s) => `${pathKey(s.path)}|${s.where}|${s.index}`;
 // @container style() like the HTML wrapper): it may wrap these elements, below <svg>/<g>/<a> only.
 const SVG_GROUPS = new Set(['g', 'a']);
 const SVG_WRAPPABLE = new Set(['g', 'a', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'image', 'use', 'text']);
+// the ids a subtree defines; the paths of the elements that refer to each id in a tree
+function idsDefinedIn(n, out = new Set()) {
+  if (n?.type !== 'el' && n?.type !== 'root') return out;
+  const id = n.attrs?.find(([k]) => k === 'id')?.[1];
+  if (id) out.add(id);
+  n.children?.forEach((c) => idsDefinedIn(c, out));
+  return out;
+}
+function refsByIdIn(tree) {
+  const out = new Map();
+  const add = (id, p) => { if (!out.has(id)) out.set(id, []); out.get(id).push(p); };
+  const walk = (n, p) => {
+    if (n.type === 'el') {
+      for (const [k, v] of n.attrs) {
+        for (const m of String(v).matchAll(/url\(\s*['"]?#([^)'"\s]+)/g)) add(m[1], p);
+        if (/^(?:xlink:)?href$/i.test(k) && String(v).startsWith('#')) add(String(v).slice(1), p);
+      }
+    }
+    n.children?.forEach((c, i) => walk(c, [...p, i]));
+  };
+  walk(tree, []);
+  return out;
+}
+const commonPrefix = (a, b) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return a.slice(0, k); };
+
 // whether a subtree defines an id or refers to one (url(#id), href="#id")
 function definesOrRefers(n) {
   if (n.type !== 'el') return false;
@@ -290,7 +315,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   // definition in one variant would be referred to from another, or from outside).
   const whole = (n) => n?.type === 'el' && KEEP_WHOLE.has(n.tag.toLowerCase());
   const svgLocal = new Map(); // <svg> path -> whether its regions may stay inside it
-  const lift = (p) => {
+  const liftWhole = (p) => {
     for (let k = 0; k < p.length; k++) {
       const n = nodeAt(R0, p.slice(0, k + 1));
       if (!whole(n)) continue;
@@ -305,6 +330,18 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
       return p.slice(0, k + 1);
     }
     return p;
+  };
+  // A region that defines an id something outside it refers to (a gradient in one <svg> painting
+  // a shape in a sibling <svg>) grows to the lowest common ancestor of both: each variant renames
+  // the ids it defines, so an outside reference would keep pointing at the first variant's.
+  const referrers = refsByIdIn(R0);
+  const lift = (p) => {
+    for (let q = liftWhole(p); ;) {
+      let r = q;
+      for (const id of idsDefinedIn(nodeAt(R0, q))) for (const at of referrers.get(id) ?? []) if (!isPrefix(r, at)) r = commonPrefix(r, at);
+      if (r.length === q.length) return q;
+      q = liftWhole(r);
+    }
   };
   const numeric = new Map(); // view -> Map(siteKey -> { site, points })
   const regions = new Map(); // view -> [paths]

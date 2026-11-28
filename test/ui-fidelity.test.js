@@ -150,6 +150,29 @@ test('zero-padded text numbers (padStart) are shown with one counter per digit, 
   assert.throws(() => inferTemplate(wide, [view('n', 0, 5000)], { base: { n: 0 } }), (e) => e.code === 'UI_VERIFY');
 });
 
+test('a definition that changes with a view is switched together with what refers to it from outside (#7)', async (t) => {
+  // the gradient's colour depends on "on"; the rect painting with it is in a sibling <svg>. The
+  // region used to be the defining <svg> alone: its other variants rename the id, so the rect kept
+  // pointing at the first variant's (hidden) gradient and never changed colour.
+  const bundle = await component(t, `export default function D({ on, x }) {
+    return <div style={{ width: 120, height: 40 }}>
+      <i style={{ display: 'block', width: 10 + x, height: 4 }} />
+      <svg width="0" height="0"><defs><linearGradient id="sib"><stop stopColor={on ? '#c00' : '#00c'} /></linearGradient></defs></svg>
+      <svg width="60" height="30"><rect width="60" height="30" fill="url(#sib)" /></svg>
+    </div>;
+  }`);
+  const { template, info } = inferTemplate(bundle, [view('on', 0, 1), view('x', 0, 50)], { base: { on: 0, x: 0 } });
+  // the region holds both <svg> elements: their lowest common ancestor (the root <div> here)
+  assert.deepEqual(info.discrete.map((d) => d.path), ['0']);
+  const { markup } = serialize(template);
+  for (const m of markup.matchAll(/<rr-case class="rr-c [^"]*">([\s\S]*?)<\/rr-case>/g)) {
+    const defined = [...m[1].matchAll(/id="([^"]+)"/g)].map((x) => x[1]);
+    const used = [...m[1].matchAll(/url\(#([^)]+)\)/g)].map((x) => x[1]);
+    assert.deepEqual(used, defined, 'each variant paints with its own gradient');
+  }
+  for (const on of [0, 1]) assert.equal(instantiate(template, { on, x: 9 }), direct(bundle, { on, x: 9 }));
+});
+
 test('inside inline SVG, variants of an element are wrapped in a <g>; an <svg> with ids keeps them whole (#12)', async (t) => {
   // a colour or a child that depends on a view made the whole <svg> one variant per value
   const svg = (defs, extra) => `export default function S({ on, k, x }) {
