@@ -143,9 +143,10 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    to see it move. Images and web fonts are not loaded inside `<img>`, so an image the components
    import (`.png`, `.jpg`, `.gif`, `.webp`, `.avif`, `.svg`) is bundled as its data URI, as Vite
    gives its URL (`ui.imageBytes`; `UI_LARGE_IMAGES` above 256 kB: a variant repeats the images it
-   shows). Images by URL (`/logo.png`, `https://...`, `url()` in a stylesheet) do not load: import
-   them, or have a build command write a data URI into a stylesheet listed in `ui.css`, with the
-   image in `build.inputs` (t-rex-runner's sprite). Data URIs show in the
+   shows). A stylesheet in `ui.css` that refers to an image file with a relative `url()` gets it as
+   a data URI too (t-rex-runner's sprite: `url("../assets/sprite.png")` gives the card its
+   prepare script made). Images by absolute or external URL (`/logo.png`, `https://...`) do not
+   load. Data URIs show in the
    README and in GitHub's file preview, but GitHub serves the raw SVG with
    `Content-Security-Policy: default-src 'none'`, so opened as a document ("Raw", an `<iframe>`)
    the card runs without its images. Sprites: WebKit rounds a fractional `background-size`

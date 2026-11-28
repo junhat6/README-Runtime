@@ -63,6 +63,21 @@ function pageRules(css) {
   });
 }
 
+// An image a stylesheet refers to by a relative url() does not load inside an <img>: it is
+// embedded as a data URI (t-rex-runner wrote one into its CSS with a prepare script). Data URIs,
+// absolute and external URLs, and SVG fragments (icons.svg#home) are left as they are.
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml' };
+function embedImages(css, dir, deps) {
+  return css.replace(/url\(\s*(['"]?)([^'")\s]+)\1\s*\)/g, (m, q, ref) => {
+    if (/^(?:data:|[a-z][\w+.-]*:|\/|#)/i.test(ref) || ref.includes('#')) return m;
+    const file = path.resolve(dir, ref.replace(/\?.*$/, ''));
+    const type = IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()];
+    if (!type || !fs.existsSync(file)) return m;
+    deps.add(file);
+    return `url("data:${type};base64,${fs.readFileSync(file).toString('base64')}")`;
+  });
+}
+
 export async function compileUiCss(files, candidates, { cwd = process.cwd() } = {}) {
   const parts = [];
   const deps = new Set();
@@ -72,7 +87,7 @@ export async function compileUiCss(files, candidates, { cwd = process.cwd() } = 
     deps.add(abs);
     const css = fs.readFileSync(abs, 'utf8');
     if (/@tailwind\s+(base|components)\b/.test(css) && !/@import\s+["']tailwindcss/.test(css)) {
-      parts.push(await tailwind3(css, abs, f, candidates, { cwd, deps }));
+      parts.push(embedImages(await tailwind3(css, abs, f, candidates, { cwd, deps }), path.dirname(abs), deps));
     } else if (/@import\s+["']tailwindcss|@tailwind\b|@theme\b/.test(css)) {
       const { compile } = await import('@tailwindcss/node');
       let compiler;
@@ -91,9 +106,9 @@ export async function compileUiCss(files, candidates, { cwd = process.cwd() } = 
       } catch (e) {
         throw new UiError('UI_CSS', `Tailwind could not compile ${f}: ${e.message}`);
       }
-      parts.push(compiler.build(candidates));
+      parts.push(embedImages(compiler.build(candidates), path.dirname(abs), deps));
     } else {
-      parts.push(css);
+      parts.push(embedImages(css, path.dirname(abs), deps));
     }
   }
   // The component expects to live in the project's page: rules written for html/body (base

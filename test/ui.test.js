@@ -325,3 +325,25 @@ test('form controls inside parts that switch are named with UI_FORM_VARIANTS', a
   assert.ok(w, JSON.stringify(r.ui.warnings));
   assert.match(w.message, /^<select> inside parts that switch/); // not the <textarea>, which does not switch
 });
+
+// t-rex-runner wrote its sprite into a stylesheet as a data URI with a prepare script: a
+// stylesheet's url() of an image file is embedded now, and the image is a UI input.
+test('a stylesheet in ui.css that refers to an image with url() gets it as a data URI', async (t) => {
+  const { PNG } = await import('pngjs');
+  const { generate } = await import('../src/generate.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-cssimg-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.mkdirSync(path.join(dir, 'assets'));
+  const png = new PNG({ width: 2, height: 2 });
+  for (let i = 0; i < 4; i++) png.data.set([10, 200, 10, 255], i * 4);
+  fs.writeFileSync(path.join(dir, 'assets/sprite.png'), PNG.sync.write(png));
+  fs.writeFileSync(path.join(dir, 'card.css'), '.sprite { background: url(assets/sprite.png) 0 0 / 8px 8px; }\n.logo { background: url("https://example.com/x.png"); }\n.icon { background: url(icons.svg#home); }\n');
+  fs.writeFileSync(path.join(dir, 'demo.jsx'), 'export default function D() { return <div style={{ width: 40, height: 20 }}><i className="sprite" style={{ display: "block", width: 8, height: 8 }} /></div>; }\n');
+  const collatz = fs.readFileSync(path.join(root, 'examples/collatz/collatz.wasm'));
+  const r = await generate(collatz, { export: 'step', init: 27, steps: 4, cwd: dir, ui: { entry: 'demo.jsx', css: ['card.css'], views: { x: 'step' } } });
+  const uri = `data:image/png;base64,${fs.readFileSync(path.join(dir, 'assets/sprite.png')).toString('base64')}`;
+  assert.ok(r.svg.includes(`.sprite { background: url("${uri}") 0 0 / 8px 8px; }`));
+  assert.ok(r.svg.includes('url("https://example.com/x.png")') && r.svg.includes('url(icons.svg#home)'), 'external URLs and fragments stay');
+  assert.ok(r.uiInputs.includes('assets/sprite.png'), JSON.stringify(r.uiInputs));
+  assert.equal(r.ui.imageBytes, uri.length);
+});

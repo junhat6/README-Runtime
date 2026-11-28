@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "0.1.0",
-  "generator": "36fb00ac034a2a35d0f3deac680386e1e1ae22bc4a6e79083d19cea4ed8f1942",
+  "generator": "014e884406ffb54ee8e49b0cc369dfe61faccae87ecebde20d17ba9685cfe3ac",
   "cards": {
     "mockcraft-state": {
       "inputs": "555553d33a60a2da35c75bf37d75c21b762f5c294be7ec2342719cc1ddb147ea",
@@ -18,7 +18,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "4afa6d4b2d11e6e694b47a1dbbe706a41fdbe29bfd6ebb70ff23a92bb037ec30"
+      "render": "b64cdd9f9dfedbc62c096e889faede72301291722de0a43fc05c5764c7f96c9b"
     },
     "mockcraft-smooth": {
       "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
@@ -34,7 +34,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "583820514d7d7972fd1ae42ae53843dff498fbe84ffbcedc514d15e51d8b28c9"
+      "render": "711df9595185fadb819b1ea4cdc935f2fc06be7b1ded1eb926f2a22db471d645"
     },
     "mockcraft-landscape": {
       "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
@@ -50,7 +50,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "17abe6aa33197370591772bf514aaf6164cbe9677137a4a7ed38f792b9e06943"
+      "render": "c11d61abbb9b8df7159d6de5866d8fc54d845dea1e6a6da137e84cce9ff29a27"
     },
     "mockcraft-square": {
       "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
@@ -66,7 +66,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "6e40ee7a1b6ff23304694b2bb7ecf23fda16e25a508d5cf15003d2dca8fcf8a8"
+      "render": "29a9c16892ec85c2205ae9f749894c7ae513f0759dcdff176d6258b867551081"
     },
     "mockcraft-portrait": {
       "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
@@ -82,7 +82,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "6cb389f0959394535bbccccbe64e200041a822365c6705417281a67aa2790a47"
+      "render": "f8af97e2d34e6ac55578f69445ce854c865bd838b22e4596400a5e6b80edcd95"
     }
   }
 }
