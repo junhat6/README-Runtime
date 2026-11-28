@@ -279,3 +279,30 @@ test('the inputs of a bundle are relative to its config directory, also when tha
   const b = await bundleEntry('values.jsx', { cwd: path.join(root, 'test/fixtures/ui') });
   assert.deepEqual(b.inputs.filter((f) => f !== 'readme-runtime-entry.jsx'), ['values.jsx']);
 });
+
+// An imported image is its URL, as with Vite: a data URI here, the only URL an SVG <img> loads
+// (sagyo-sns's Dam.tsx: <image href={beaver}> from '../art/*.svg'; t-rex-runner inlined its
+// sprite by hand). It used to bundle as empty (.png) or as SVG text (.svg).
+test('imported images are data URIs in the card, and the UI reports their bytes', async (t) => {
+  const { PNG } = await import('pngjs');
+  const { generate } = await import('../src/generate.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-img-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const png = new PNG({ width: 4, height: 4 });
+  for (let i = 0; i < 16; i++) png.data.set([200, 30, 30, 255], i * 4);
+  fs.writeFileSync(path.join(dir, 'dot.png'), PNG.sync.write(png));
+  fs.writeFileSync(path.join(dir, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#08f"/></svg>');
+  fs.writeFileSync(path.join(dir, 'demo.jsx'), `import dot from './dot.png';
+import icon from './icon.svg';
+export default function Demo({ x }) {
+  return <div style={{ width: 120, height: 40 }}><img src={dot} width="16" height="16" style={{ marginLeft: x / 1000 }} alt="" /><svg width="20" height="20"><image href={icon} width="20" height="20" /></svg></div>;
+}
+`);
+  const collatz = fs.readFileSync(path.join(root, 'examples/collatz/collatz.wasm'));
+  const r = await generate(collatz, { export: 'step', init: 27, steps: 6, cwd: dir, ui: { entry: 'demo.jsx', views: { x: 'step' } } });
+  assert.match(r.svg, /<img src="data:image\/png;base64,[A-Za-z0-9+/=]+" width="16" height="16"/);
+  assert.match(r.svg, /<image href="data:image\/svg\+xml,[^"]+" width="20" height="20"/);
+  assert.ok(r.ui.imageBytes > 100 && r.ui.imageBytes < 1000, String(r.ui.imageBytes));
+  assert.ok(!r.ui.warnings?.some((w) => w.code === 'UI_LARGE_IMAGES'));
+  assert.ok(r.uiInputs.includes('dot.png') && r.uiInputs.includes('icon.svg'), JSON.stringify(r.uiInputs)); // an edited image rebuilds the card
+});

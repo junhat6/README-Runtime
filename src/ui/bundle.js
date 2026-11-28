@@ -51,7 +51,9 @@ globalThis.__rrRender = (props) => renderToStaticMarkup(createElement(Demo, prop
       logLevel: 'silent',
       define: { 'process.env.NODE_ENV': '"production"' },
       alias: { react: reactDir, 'react-dom': reactDomDir },
-      loader: { '.css': 'empty', '.svg': 'text', '.png': 'empty', '.jpg': 'empty', '.woff2': 'empty' },
+      // an imported image is its URL, as with Vite: here a data URI, the only URL an SVG <img>
+      // loads (sagyo-sns: <image href={beaver}>; t-rex-runner inlined its sprite by hand)
+      loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.gif': 'dataurl', '.webp': 'dataurl', '.avif': 'dataurl', '.woff2': 'empty' },
       plugins: [{
         name: 'readme-runtime-framework-guard',
         setup(b) {

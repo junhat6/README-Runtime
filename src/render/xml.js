@@ -39,10 +39,12 @@ export function checkWellFormed(xml) {
     } else {
       const m = /^<([A-Za-z_][\w.:-]*)((?:\s+[A-Za-z_][\w.:-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/.exec(xml.slice(i, i + 100000));
       if (!m) fail('malformed start tag');
-      const attrs = m[2];
-      const names = [...attrs.matchAll(/([A-Za-z_][\w.:-]*)\s*=/g)].map((a) => a[1]);
+      // name="value" pairs, so that "name=" inside a value (a data URI of an SVG, a URL query)
+      // is not taken for another attribute
+      const pairs = [...m[2].matchAll(/([A-Za-z_][\w.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)];
+      const names = pairs.map((a) => a[1]);
       if (new Set(names).size !== names.length) fail(`duplicate attribute in <${m[1]}>`);
-      for (const v of attrs.matchAll(/=\s*(?:"([^"]*)"|'([^']*)')/g)) checkText(v[1] ?? v[2]);
+      for (const v of pairs) checkText(v[2] ?? v[3]);
       if (!stack.length) { roots++; if (roots > 1) fail('more than one root element'); }
       if (!m[3]) stack.push(m[1]);
       i += m[0].length;

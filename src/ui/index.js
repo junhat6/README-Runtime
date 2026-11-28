@@ -4,6 +4,10 @@ import { inferTemplate, templateToXhtml } from './infer.js';
 import { classCandidates, compileUiCss } from './style.js';
 import { lerpProp } from '../runtime/machine.js';
 
+// Embedded images above this many bytes in a UI make UI_LARGE_IMAGES (the card's file and each
+// variant that repeats them).
+export const UI_IMAGE_BYTES = 256 * 1024;
+
 export { UiError };
 
 // The root element's inline size. When the root itself has variants (a view changes its
@@ -205,15 +209,24 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
       fix: { interpolate: keep.length ? { easing: interpolate.easing, views: keep } : false },
     });
   }
-  // Variants are wrapped in <rr-case> elements and the hidden copies stay in the document, so
-  // child/sibling selectors (li + li, :nth-child, :last-child, space-y-*) can match differently
-  // around switched elements. Not detected per element: say that the card needs a look.
   if (quick) {
     warnings.push({
       code: 'UI_QUICK',
       message: `built with --quick: the UI was checked against the component for the ${samples.length} view values the run shows, not for the values an edited initial value can reach; the card is the same, and "build" without --quick (or CI's check) checks those too`,
     });
   }
+  // Imported images are data URIs in the markup (and in stylesheets): each variant that shows
+  // one carries its own copy.
+  const imageBytes = [markup, style.css].reduce((n, s) => n + [...s.matchAll(/data:image\/[^"')\s]+/g)].reduce((m, x) => m + x[0].length, 0), 0);
+  if (imageBytes > UI_IMAGE_BYTES) {
+    warnings.push({
+      code: 'UI_LARGE_IMAGES',
+      message: `images embedded as data URIs make up ${(imageBytes / 1024).toFixed(1)} kB of the UI (a variant repeats the images it shows); use smaller images (or a sprite sheet), or keep images out of the parts that switch`,
+    });
+  }
+  // Variants are wrapped in <rr-case> elements and the hidden copies stay in the document, so
+  // child/sibling selectors (li + li, :nth-child, :last-child, space-y-*) can match differently
+  // around switched elements. Not detected per element: say that the card needs a look.
   if (structural.length) {
     warnings.push({
       code: 'UI_STRUCTURAL_CSS',
@@ -235,6 +248,7 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
       elements: (markup.match(/<[a-zA-Z][\w:.-]*(?=[\s/>])/g) ?? []).length,
       cssBytes: Buffer.byteLength(style.css),
       bindingCssBytes: Buffer.byteLength(bindingCss),
+      imageBytes,
       ...(warnings.length ? { warnings } : {}),
     },
   };

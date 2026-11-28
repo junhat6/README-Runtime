@@ -428,7 +428,7 @@ export function translate(roots, inputAst, { tempPrefix = 'rr-t', inputRange = n
       temp.set(best.id, `${tempPrefix}${tempCount++}`);
     }
   }
-  // What makes this CSS large (build --json cards[].step, PERF_LARGE_STEP), with the final
+  // What makes this CSS large (build --json cards[].step, STEP_LARGE_CSS), with the final
   // temporaries: how often each value's text occurs. A shared value that may exceed
   // STORED_LIMIT for some input is copied into every use; and/or/xor of two values (or with a
   // constant that is not a 2^k-1 / -2^k mask) expand into one term per bit.

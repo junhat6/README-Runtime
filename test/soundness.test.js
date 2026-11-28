@@ -79,7 +79,11 @@ test('the XML check rejects what browsers would render as a broken image', () =>
   assert.throws(() => checkWellFormed('<svg><g></svg>'), /mismatched|unclosed/);
   assert.throws(() => checkWellFormed('<svg><text>a < b</text></svg>'), /malformed start tag|raw "<"/);
   assert.throws(() => checkWellFormed('<svg a="1" a="2"/>'), /duplicate/);
+  assert.throws(() => checkWellFormed('<svg a="1" b=\'x\' a=\'2\'/>'), /duplicate/);
   assert.ok(checkWellFormed('<svg><style><![CDATA[a<b]]></style><text>&amp; &#x41;</text></svg>'));
+  // "name=" inside a value is not an attribute: an imported SVG as a data URI, a URL query
+  assert.ok(checkWellFormed('<svg><image href="data:image/svg+xml,&lt;svg width=&quot;8&quot;&gt;&lt;/svg&gt;" width="20"/><a href="p?width=3&amp;x=1" width="2"/></svg>'));
+  assert.throws(() => checkWellFormed('<svg><image href="a" width="1" width="2"/></svg>'), /duplicate/);
 });
 
 test('init outside the exact range is rejected up front, not wrapped', async () => {

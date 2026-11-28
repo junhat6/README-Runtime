@@ -135,9 +135,12 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
 9. Looking at the card yourself: it follows the viewer's reduce-motion setting (it shows the last
    step, still), and Playwright's per-page emulation does not reach an SVG inside `<img>`. Launch
    Chromium with `--force-prefers-no-reduced-motion` (Firefox: pref `ui.prefersReducedMotion` 0)
-   to see it move. Images and web fonts are not loaded inside `<img>`: pass small images to the
-   demo as data URIs (an imported `.png` bundles as empty; a build command can write the data URI
-   into a stylesheet listed in `ui.css`, with the image in `build.inputs`). They show in the
+   to see it move. Images and web fonts are not loaded inside `<img>`, so an image the components
+   import (`.png`, `.jpg`, `.gif`, `.webp`, `.avif`, `.svg`) is bundled as its data URI, as Vite
+   gives its URL (`ui.imageBytes`; `UI_LARGE_IMAGES` above 256 kB: a variant repeats the images it
+   shows). Images by URL (`/logo.png`, `https://...`, `url()` in a stylesheet) do not load: import
+   them, or have a build command write a data URI into a stylesheet listed in `ui.css`, with the
+   image in `build.inputs` (t-rex-runner's sprite). Data URIs show in the
    README and in GitHub's file preview, but GitHub serves the raw SVG with
    `Content-Security-Policy: default-src 'none'`, so opened as a document ("Raw", an `<iframe>`)
    the card runs without its images. Sprites: WebKit rounds a fractional `background-size`
