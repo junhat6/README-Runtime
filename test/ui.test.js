@@ -311,3 +311,17 @@ export default function Demo({ x }) {
   assert.ok(!r.ui.warnings?.some((w) => w.code === 'UI_LARGE_IMAGES'));
   assert.ok(r.uiInputs.includes('dot.png') && r.uiInputs.includes('icon.svg'), JSON.stringify(r.uiInputs)); // an edited image rebuilds the card
 });
+
+// Chromium sizes a form control that a container query reveals in an <img> differently between
+// runs (#7), so the parts it cannot check are named.
+test('form controls inside parts that switch are named with UI_FORM_VARIANTS', async (t) => {
+  const { generate } = await import('../src/generate.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-form-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(dir, 'demo.jsx'), 'export default function D({ on }) { return <div style={{ width: 200, height: 60 }}><textarea readOnly value="fixed" /><span>{on ? <select><option>a</option></select> : null}</span></div>; }\n');
+  const wasm = fs.readFileSync(path.join(root, 'examples/mockcraft/logic.wasm'));
+  const r = await generate(wasm, { export: 'step', init: 1536, steps: 4, cwd: dir, ui: { entry: 'demo.jsx', views: { on: 'view_on' } } });
+  const w = r.ui.warnings?.find((x) => x.code === 'UI_FORM_VARIANTS');
+  assert.ok(w, JSON.stringify(r.ui.warnings));
+  assert.match(w.message, /^<select> inside parts that switch/); // not the <textarea>, which does not switch
+});

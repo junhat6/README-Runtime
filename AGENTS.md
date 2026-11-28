@@ -103,7 +103,8 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    children/siblings around them, uses :has() or url(#id), or the markup has a <style>:
    `ui.sharedParents` says whether and why); `ui.discrete[]` gives `variants` and
    `combinations`, `ui.elements` / `markupBytes` / `cssBytes` the size. `UI_STRUCTURAL_CSS` means child/sibling selectors may style switched elements
-   differently than in the app: look at the card. Each value of a wide view is checked against
+   differently than in the app: look at the card. `UI_FORM_VARIANTS` names form controls inside
+   switched parts (Chromium draws one a container query reveals at a varying width). Each value of a wide view is checked against
    the component (`ui.verifiedEachValue`; `ui.sampledViews` were too wide), but combinations of
    wide views are only sampled: a condition on two of them at once can slip through. `build --quick`
    checks only the view values the run shows (t-rex-runner: 36 s -> 9 s) and warns `UI_QUICK`; the

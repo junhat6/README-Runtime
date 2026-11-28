@@ -22,6 +22,21 @@ export function rootSize(template) {
 
 // The root elements of all variants (the elements a switch wraps), and those plus their
 // siblings (whose positions the wrappers and hidden copies change).
+// Form controls inside switched parts: Chromium draws a <textarea> or <select> that a container
+// query reveals in an <img> at a width that changes from run to run (measured for #7), so their
+// variants cannot be checked against the component; the card says so (UI_FORM_VARIANTS).
+const FORM_CONTROLS = new Set(['textarea', 'select', 'input']);
+function switchedFormControls(template) {
+  const found = new Set();
+  const inside = (n) => {
+    if (n.type === 'el' && FORM_CONTROLS.has(n.tag.toLowerCase())) found.add(n.tag.toLowerCase());
+    (n.type === 'switch' ? n.variants.map((x) => x.node) : n.children ?? []).forEach(inside);
+  };
+  const walk = (n) => (n.type === 'switch' ? n.variants.forEach((x) => inside(x.node)) : n.children?.forEach(walk));
+  walk(template);
+  return [...found].sort();
+}
+
 function switchedElements(template) {
   const roots = [];
   const near = [];
@@ -213,6 +228,13 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
     warnings.push({
       code: 'UI_QUICK',
       message: `built with --quick: the UI was checked against the component for the ${samples.length} view values the run shows, not for the values an edited initial value can reach; the card is the same, and "build" without --quick (or CI's check) checks those too`,
+    });
+  }
+  const forms = switchedFormControls(template);
+  if (forms.length) {
+    warnings.push({
+      code: 'UI_FORM_VARIANTS',
+      message: `${forms.map((f) => `<${f}>`).join(', ')} inside parts that switch with the views: Chromium draws a form control that a container query reveals in an <img> at a width that varies between runs, so these parts may not match the app there. Keep form controls outside the parts that switch, or look at the card in Chromium`,
     });
   }
   // Imported images are data URIs in the markup (and in stylesheets): each variant that shows
