@@ -19,7 +19,7 @@ const edited = (name: string) => {
       <span class="icon" aria-hidden="true">{{ c.kind === 'ui' ? '▣' : '▤' }}</span>
       <span class="name">{{ c.name }}</span>
       <span v-if="edited(c.name)" class="dot" title="未保存の変更があります">●</span>
-      <span class="kind">{{ c.kind === 'ui' ? 'UI' : 'trace' }}</span>
+      <span class="kind" :title="c.kind === 'ui' ? 'UI カード: 自分のプロジェクトのコンポーネントを、Wasm の計算で動かします' : 'trace カード: Wasm の計算の推移（値とビット）を描きます'">{{ c.kind === 'ui' ? 'UI' : 'trace' }}</span>
     </button>
   </nav>
 </template>

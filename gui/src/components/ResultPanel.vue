@@ -33,19 +33,25 @@ const source = computed(() => (s.preview?.source === 'saved' ? '保存済みの 
     <template v-if="result">
       <h3 class="section-title">{{ source }}の結果</h3>
       <p v-if="result.end" class="end">{{ END_LABELS[result.end.kind]?.(result.end.at) ?? result.end.kind }}</p>
-      <p v-if="result.summary" class="summary">{{ result.summary }}</p>
+      <!-- at a glance: is anything to look at? the details are folded below -->
+      <p v-if="result.warnings?.length" class="verdict warn">⚠ 注意が {{ result.warnings.length }} 件あります</p>
+      <p v-else class="verdict ok">✓ 問題は見つかりませんでした</p>
 
-      <template v-if="result.warnings?.length">
-        <h3 class="section-title">警告</h3>
-        <div class="warnings">
-          <div v-for="w in result.warnings" :key="w.code" class="box warn">
-            <p class="title">{{ labelFor(w.code) }} <code class="code">{{ w.code }}</code></p>
+      <div v-if="result.warnings?.length" class="warnings">
+        <div v-for="w in result.warnings" :key="w.code" class="box warn">
+          <p class="title">{{ labelFor(w.code) }}</p>
+          <button type="button" @click="s.applyFix(w.fix)">→ {{ fixText(w.fix) }}</button>
+          <details class="why">
+            <summary>詳しく</summary>
             <p class="msg">{{ w.message }}</p>
-            <button type="button" @click="s.applyFix(w.fix)">→ {{ fixText(w.fix) }}</button>
-          </div>
+            <code class="code">{{ w.code }}</code>
+          </details>
         </div>
-      </template>
+      </div>
 
+      <details class="more">
+        <summary>再生の流れと負荷の詳細</summary>
+      <p v-if="result.summary" class="summary">{{ result.summary }}</p>
       <h3 class="section-title">再生の流れ（ページを開いてから）</h3>
       <PerfTimeline v-if="s.preview" :perf="result.perf" :end="result.end" :step-ms="s.preview.settings.stepMs" :hold="s.preview.settings.hold" />
 
@@ -61,6 +67,7 @@ const source = computed(() => (s.preview?.source === 'saved' ? '保存済みの 
         <div><dt>ファイルサイズ<span v-if="tag('bytes')" class="tag">{{ tag('bytes') }}</span></dt><dd>{{ kb(result.perf.bytes) }}<small>gzip {{ kb(result.perf.gzipBytes) }}</small></dd><p v-if="fromFile">モック: 保存済みの SVG の値。</p></div>
       </dl>
       <p class="cpu">{{ notMeasured }}は、この画面でも API でも計測していません。手元の1台での実測は <code>bench/README.md</code> にあります。</p>
+      </details>
     </template>
   </section>
 </template>
@@ -86,6 +93,16 @@ const source = computed(() => (s.preview?.source === 'saved' ? '保存済みの 
 .box.warn button { margin-top: 6px; }
 .warnings { display: flex; flex-direction: column; gap: 8px; }
 .end { margin: 0; font-weight: 600; }
+.verdict { margin: 0; font-size: 13px; font-weight: 600; }
+.verdict.ok { color: var(--ok); }
+.verdict.warn { color: var(--warn); }
+.why { margin-top: 6px; }
+.why > summary { cursor: pointer; font-size: 11px; color: var(--muted); }
+.why .msg { margin: 6px 0 4px; }
+.more { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.more > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 0; }
+.more > summary:hover { color: var(--text); }
+.more[open] > * + * { margin-top: 8px; }
 .summary { margin: 0; font-size: 11px; color: var(--faint); }
 .perf { margin: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); }
 .perf > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 10px; }

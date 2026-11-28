@@ -83,14 +83,20 @@ onBeforeUnmount(() => mq.removeEventListener('change', onChange));
         </select>
       </label>
       <span class="spacer" />
-      <label class="start" title="この画面での表示倍率です。SVG の寸法は変わりません。">
-        <span>表示倍率</span>
-        <select v-model.number="zoom" aria-label="表示倍率">
-          <option v-for="z in ZOOMS" :key="z" :value="z">{{ z * 100 }}%</option>
-        </select>
-      </label>
-      <button type="button" :aria-pressed="compare" :disabled="!canCompare" :title="canCompare ? '保存済みとプレビューを並べる' : 'プレビューを生成すると比べられます'" class="toggle" @click="compare = !compare">⇆ 比較</button>
       <button type="button" class="replay" @click="s.replay()">↻ 最初から再生</button>
+      <!-- less used: folded into one menu -->
+      <details class="menu">
+        <summary>表示 ▾<span v-if="zoom !== 1 || compare" class="on">●</span></summary>
+        <div class="menu-body">
+          <label class="start" title="この画面での表示倍率です。SVG の寸法は変わりません。">
+            <span>表示倍率</span>
+            <select v-model.number="zoom" aria-label="表示倍率">
+              <option v-for="z in ZOOMS" :key="z" :value="z">{{ z * 100 }}%</option>
+            </select>
+          </label>
+          <button type="button" :aria-pressed="compare" :disabled="!canCompare" :title="canCompare ? '保存済みとプレビューを並べる' : 'プレビューを生成すると比べられます'" class="toggle" @click="compare = !compare">⇆ 保存済みと並べて比較</button>
+        </div>
+      </details>
     </div>
 
     <div class="banners">
@@ -163,4 +169,10 @@ onBeforeUnmount(() => mq.removeEventListener('change', onChange));
 .caption { margin: 0; display: flex; gap: 10px; align-items: center; padding: 5px 12px; font-size: 11px; color: var(--faint); border-top: 1px solid var(--border); background: var(--bg); }
 .caption .src { color: var(--muted); }
 .caption code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary:hover, .menu[open] > summary { color: var(--text); border-color: var(--border-strong); }
+.menu > summary .on { color: var(--accent); font-size: 8px; }
+.menu-body { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; min-width: 210px; background: var(--panel-2); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 </style>

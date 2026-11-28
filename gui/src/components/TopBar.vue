@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useSessionContext } from '../composables/useSession';
 
 const s = useSessionContext();
+defineEmits<{ help: [] }>();
 
 // Where the selected card is: edited (not previewed yet) -> previewed -> saved.
 type Stage = 'edit' | 'preview' | 'saved';
@@ -52,6 +53,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </ol>
 
     <div class="actions">
+      <button type="button" class="ghost" title="この画面でできること" @click="$emit('help')">？ 使い方</button>
       <button type="button" class="ghost" :disabled="!s.unsaved || s.busy" title="保存済みの設定に戻す" @click="s.resetDraft()">編集を破棄</button>
       <button type="button" class="primary" :disabled="!s.valid || s.busy" @click="s.runPreview()">
         {{ running === 'preview' ? '生成中…' : 'プレビューを生成' }} <kbd>Ctrl+Enter</kbd>

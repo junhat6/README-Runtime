@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, provide } from 'vue';
+import { onMounted, provide, ref } from 'vue';
 import CardList from './components/CardList.vue';
+import HelpDialog from './components/HelpDialog.vue';
 import PreviewPane from './components/PreviewPane.vue';
 import SettingsForm from './components/SettingsForm.vue';
 import SidePanel from './components/SidePanel.vue';
@@ -10,12 +11,14 @@ import { SessionKey, useSession } from './composables/useSession';
 const s = useSession();
 provide(SessionKey, s);
 onMounted(() => s.load());
+const help = ref<InstanceType<typeof HelpDialog> | null>(null);
 </script>
 
 <template>
   <p v-if="s.loadError" class="message error">読み込めませんでした: {{ s.loadError }}</p>
   <div v-else-if="s.project" class="app">
-    <TopBar />
+    <TopBar @help="help?.open()" />
+    <HelpDialog ref="help" />
     <aside class="left">
       <CardList />
       <SettingsForm />
