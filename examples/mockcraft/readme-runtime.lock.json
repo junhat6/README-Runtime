@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "0.1.0",
-  "generator": "f7ab6b9fe168d4eb6395f31c6e1e035922c48f198dfb2dc5ab7fc7f3624b65a7",
+  "generator": "ecd557c2cb2c2bcaf8ac0a99549f7b10b3a61045e7198141841a4e4667c1d7e4",
   "cards": {
     "mockcraft-state": {
       "inputs": "555553d33a60a2da35c75bf37d75c21b762f5c294be7ec2342719cc1ddb147ea",
@@ -18,7 +18,7 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "948195c1d685071b0404d9c120e94641e246bed169ef5967a3d7231be1c0b797"
+      "render": "f9a912fc3352cd322f02a28ad89b2a112992930afb5dc82822e5bf513f1ecdee"
     },
     "mockcraft-smooth": {
       "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
@@ -34,7 +34,55 @@
         "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "0036a4839c0cd9730a46d10deca8457f6ca56d1f01a01d68776eabb9d2b1500a"
+      "render": "43fd4ad0d7682471728df18c820b672818bc1eb60569fd79b56cb1406aab1097"
+    },
+    "mockcraft-landscape": {
+      "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
+      "out": "844cd32a5f169a62a29acc960176072f3a84d13f1719984f051b2f14d5feebe1",
+      "uiInputs": {
+        "demo.tsx": "375d39a247e2ae478be8b27e587ee3cecb50e4bd91a24d6e1e9bdb9c56410658",
+        "tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
+        "upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
+        "upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
+        "upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
+        "upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
+        "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
+        "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
+      },
+      "render": "40ea7e4c9b0f1dae6672500ecf58b8463dc4d2b466fba32fb1c0004aee61b0ac"
+    },
+    "mockcraft-square": {
+      "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
+      "out": "7dccef78544fa883c8d8c9e02fb6eb571dcac47601d6b964818a9b0143b11566",
+      "uiInputs": {
+        "demo.tsx": "375d39a247e2ae478be8b27e587ee3cecb50e4bd91a24d6e1e9bdb9c56410658",
+        "tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
+        "upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
+        "upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
+        "upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
+        "upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
+        "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
+        "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
+      },
+      "render": "ef96810bd5d6549d18fcf820adfb4f3d954ef664e4b3ac80a1b2a4945b3418da"
+    },
+    "mockcraft-portrait": {
+      "wasm": "7c7407e8df179e99e006d059d6c8e1e23c7b79dd916353095d5fe936bdd07fa9",
+      "out": "0af2cb67ea691b09b34b50141d6f16177eae9a9c52ae41083557df099d99eb57",
+      "uiInputs": {
+        "demo.tsx": "375d39a247e2ae478be8b27e587ee3cecb50e4bd91a24d6e1e9bdb9c56410658",
+        "tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
+        "upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
+        "upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
+        "upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
+        "upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
+        "upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
+        "upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
+      },
+      "render": "7668779368dd34e671b579c75bf3d028290c683616dcc4e9086c950499e68aec"
     }
   }
 }

@@ -9,6 +9,9 @@
 // inside the generated SVG. Different clock values must show different pictures.
 //
 //   node test/browser/ui.js [--browsers chromium,firefox,webkit] [--card mockcraft] [--config readme-runtime.json]
+//                           [--layout aspect=square,width=480,fit=cover]  (or the same as JSON)
+// --layout replaces the card's "layout" (#11): the UI is then scaled or clipped, and the
+// comparison runs on the part of it the card shows.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +23,6 @@ import { generate, stateOptions } from '../../src/generate.js';
 import { referenceTrace, instantiate as wasmInstance, stateAbi } from '../../src/runtime/reference.js';
 import { bundleEntry, renderWith } from '../../src/ui/bundle.js';
 import { parseHtml, toXhtml } from '../../src/ui/html.js';
-import { uiLayout } from '../../src/render/ui-card.js';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -33,16 +35,21 @@ fs.mkdirSync(outDir, { recursive: true });
 const cfg = loadConfig(path.resolve(root, opt('--config', 'readme-runtime.json')));
 const card = cfg.cards.find((c) => c.name === cardName);
 if (!card?.options.ui) throw new Error(`no UI card named ${cardName}`);
+// --layout takes JSON or key=value pairs (aspect=square,width=480,fit=cover: no quotes for npm scripts)
+const layoutArg = opt('--layout');
+if (layoutArg) card.options.layout = layoutArg.trim().startsWith('{') ? JSON.parse(layoutArg)
+  : Object.fromEntries(layoutArg.split(',').map((kv) => kv.split('=')).map(([k, v]) => [k, /^\d+$/.test(v) ? Number(v) : v]));
 const wasm = fs.readFileSync(path.join(cfg.dir, card.wasm));
 const gen = await generate(wasm, card.options);
 const ui = card.options.ui;
 const bundle = await bundleEntry(ui.entry, { tsconfig: ui.tsconfig, cwd: cfg.dir });
 const abi = stateAbi(await wasmInstance(wasm), gen.program);
 const T = gen.machine.T;
-const L = uiLayout({ width: gen.svg.match(/<foreignObject[^>]*width="(\d+)"/)[1] * 1, height: gen.svg.match(/<foreignObject[^>]*height="(\d+)"/)[1] * 1 });
-const fo = { x: Number(gen.svg.match(/<foreignObject x="(\d+)"/)[1]), y: Number(gen.svg.match(/<foreignObject x="\d+" y="(\d+)"/)[1]), w: L.W, h: 0 };
-fo.w = Number(gen.svg.match(/<foreignObject[^>]*width="(\d+)"/)[1]);
-fo.h = Number(gen.svg.match(/<foreignObject[^>]*height="(\d+)"/)[1]);
+// the part of the UI the card shows: whole pixels inside the foreignObject, which sits at
+// fractional coordinates when the layout scales the UI (#11)
+const [fx, fy, fw, fh] = /<foreignObject x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)">/.exec(gen.svg).slice(1).map(Number);
+const fo = { x: Math.ceil(fx), y: Math.ceil(fy), w: Math.floor(fx + fw) - Math.ceil(fx), h: Math.floor(fy + fh) - Math.ceil(fy) };
+if (card.options.layout) console.log(`layout ${JSON.stringify({ width: gen.layout.width, height: gen.layout.height, fit: gen.layout.fit, scale: gen.layout.scale, uiBox: gen.layout.uiBox, clipped: gen.layout.clipped })}`);
 
 // the initial state in the root's style attribute: a number, or an array for a named state
 const initStyle = (init) => `style="${gen.machine.initProps.map((p, i) => `--${p}:${Array.isArray(init) ? init[i] : init}`).join(';')}"`;
@@ -58,8 +65,9 @@ const pause = (svg, t) => svg
   .replace(/(animation:rrclk [^}]*)\}/, `$1;animation-delay:-${((t + 0.5) * clockMs) / clockSteps}ms;animation-play-state:paused}`)
   .replace(/animation:rrf ([^;!\n]*)(?:!important)?;/, 'animation:rrf $1!important;animation-delay:0ms!important;animation-play-state:paused!important;')
   .replace(/@media \(prefers-reduced-motion:reduce\)\{[^\n]*\n/, '');
-// the reference is the component's own markup, every attribute included
-const UI_OPEN = /(<div class="rr-ui" style="[^"]*">)[\s\S]*?(<\/div><\/div><\/foreignObject>)/;
+// the reference is the component's own markup, every attribute included (a scaled or clipped UI
+// has one more box around it, .rr-clip)
+const UI_OPEN = /(<div class="rr-ui" style="[^"]*">)[\s\S]*?(<\/div><\/div>(?:<\/div>)?<\/foreignObject>)/;
 
 async function expected(init, t) {
   const tr = await referenceTrace(wasm, { program: gen.program, init, steps: card.options.steps });
@@ -122,13 +130,15 @@ const results = [];
 const record = (b, name, ok, detail) => { results.push({ b, name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${b.padEnd(8)} ${name.padEnd(26)} ${detail}`); };
 for (const b of browsers) {
   const br = await ({ chromium, firefox, webkit })[b].launch();
-  const page = await (await br.newContext({ javaScriptEnabled: false, viewport: { width: 900, height: 560 } })).newPage();
+  const page = await (await br.newContext({ javaScriptEnabled: false, viewport: { width: Math.max(900, (gen.layout?.width ?? 0) + 40), height: Math.max(560, (gen.layout?.height ?? 0) + 40) } })).newPage();
   const shots = new Map();
+  let firstLive = null;
   for (const key of svgs.keys()) {
     await page.goto(`${origin}/page/${key}.html`, { waitUntil: 'load' });
     await page.waitForTimeout(200);
     const buf = await page.locator('#card').screenshot();
     shots.set(key, crop(PNG.sync.read(buf)));
+    if (!firstLive && key.endsWith('-live')) firstLive = PNG.sync.read(buf);
     if (key.endsWith('-live')) fs.writeFileSync(path.join(outDir, `${b}-${key}.png`), buf);
   }
   for (const [label, init, t] of cases) {
@@ -138,6 +148,25 @@ for (const b of browsers) {
     // Chromium shapes text on both sides of a CSS counter as separate runs, which can move a
     // neighbouring glyph by a sub-pixel amount; a few glyph-edge pixels are tolerated.
     record(b, `${k} live = direct render`, d <= 150, `state ${e.state} views ${JSON.stringify(e.views)} differing px ${d}${bbox(shots.get(`${k}-live`), shots.get(`${k}-ref`))}`);
+  }
+  // A scaled or clipped UI must stay inside its box: around it, the UI region shows only the card
+  // background. (WebKit draws a foreignObject's content at 1:1 under an SVG transform; live and
+  // reference would then match each other while both are wrong, so this is checked on its own.)
+  if (card.options.layout) {
+    const R = gen.layout.region, p = firstLive;
+    const at = (x, y) => { const i = (y * p.width + x) * 4; return [p.data[i], p.data[i + 1], p.data[i + 2]]; };
+    const bg = at(R.x - 12, R.y + 4);
+    let leak = 0, area = 0;
+    // the card body between the header rule and the footer's progress bar, not only the UI region:
+    // a UI drawn at 1:1 instead of scaled spills into the padding around the region too
+    const bodyTop = 50, bodyBottom = gen.layout.height - 47;
+    for (let y = bodyTop; y < bodyBottom; y++) for (let x = 3; x < gen.layout.width - 3; x++) {
+      if (x >= Math.floor(fx) - 2 && x <= Math.ceil(fx + fw) + 2 && y >= Math.floor(fy) - 2 && y <= Math.ceil(fy + fh) + 2) continue;
+      area++;
+      const c = at(x, y);
+      if (Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]) > 24) leak++;
+    }
+    record(b, 'UI stays inside its box', leak === 0, `${leak} of ${area} px around the box differ from the card background`);
   }
   const a = shots.get(`gen-t0-live`), c = shots.get(`gen-t37-live`);
   record(b, 'display changes over time', diff(a, c) > 500, `t0 vs t37 differing px ${diff(a, c)}`);

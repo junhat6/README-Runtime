@@ -19,6 +19,8 @@ export const HINTS = {
   UI_TOO_MANY_VARIANTS: 'Split the view into separate views that change different elements, or narrow their ranges. Inside inline SVG every change makes the whole <svg> one variant: move numbers to HTML elements or split the SVG.',
   UI_VERIFY: 'The demo was probed at a few view values and this combination renders differently from what the probes predict: either the output depends on something other than the props (time, randomness, module state), or a view acts non-linearly between the probes (rounding, clamping, formatting). Make numbers exact a*view + b, or use a small discrete view for that part.',
   UI_CSS: 'Check the stylesheet path in "ui.css". Tailwind 4 entry files are compiled with README Runtime\'s Tailwind; Tailwind 3 ones (@tailwind base) with the project\'s own tailwindcss 3, postcss and tailwind.config, so install its dependencies.',
+  LAYOUT_UNSUPPORTED: 'Use a layout this version supports: on UI cards "fit" "none", "contain" or "cover"; on trace cards only "aspect": "auto" (800 x 300).',
+  LAYOUT_TOO_SMALL: 'Make the card higher: a wider "layout.width", or a taller "layout.aspect" (e.g. "square" or "portrait" instead of "landscape").',
   UI_SIZE: 'Give the root element of the demo an inline width and height in px, or set "ui.width" and "ui.height".',
   UI_NONINTEGER_TEXT: 'Numbers shown as text must be integer functions of a view (a*view + b with integer a, b).',
   UI_NO_STATES: 'The run shows no state; check "steps" and the halt condition.',

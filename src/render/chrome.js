@@ -50,6 +50,8 @@ function badge(right) {
 export function frameAndHeader({ W, H, title, info, titleMax = 320 }) {
   const { head, radius, padX } = CHROME;
   const b = badge(W - 14);
+  // on a narrow card the title gives way to the badge (from 560 px up it keeps titleMax)
+  titleMax = Math.min(titleMax, b.left - 14 - padX);
   const shownTitle = fitText(title, titleMax, 15);
   const infoX = Math.round(padX + Math.min(titleMax, textWidth(shownTitle, 15)) + 14);
   const shownInfo = fitText(info, Math.max(0, b.left - 14 - infoX), 12, { mono: true });

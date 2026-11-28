@@ -64,6 +64,105 @@
         },
         "credit": "UI reused from UIdesign@2f97712 (unchanged)"
       }
+    },
+    {
+      "name": "mockcraft-landscape",
+      "title": "mockcraft · 16:9",
+      "wasm": "state.wasm",
+      "export": "step",
+      "state": ["x", "y", "right", "down", "hits"],
+      "init": { "x": 0, "y": 0, "right": 1, "down": 1, "hits": 0 },
+      "altInits": [
+        { "x": 5, "y": 3, "right": 0, "down": 1, "hits": 0 },
+        { "x": 20, "y": 9, "right": 1, "down": 0, "hits": 21 }
+      ],
+      "steps": 160,
+      "stepMs": 150,
+      "layout": {
+        "aspect": "landscape"
+      },
+      "ui": {
+        "entry": "demo.tsx",
+        "tsconfig": "tsconfig.json",
+        "css": [
+          "upstream/src/app/globals.css"
+        ],
+        "views": {
+          "dx": "view_dx",
+          "dy": "view_dy",
+          "on": "view_on",
+          "sel": "view_sel",
+          "hits": "view_hits"
+        },
+        "credit": "UI reused from UIdesign@2f97712 (unchanged)"
+      }
+    },
+    {
+      "name": "mockcraft-square",
+      "title": "mockcraft · square, interpolated",
+      "wasm": "state.wasm",
+      "export": "step",
+      "state": ["x", "y", "right", "down", "hits"],
+      "init": { "x": 0, "y": 0, "right": 1, "down": 1, "hits": 0 },
+      "altInits": [
+        { "x": 5, "y": 3, "right": 0, "down": 1, "hits": 0 },
+        { "x": 20, "y": 9, "right": 1, "down": 0, "hits": 21 }
+      ],
+      "steps": 160,
+      "stepMs": 150,
+      "layout": {
+        "aspect": "square",
+        "width": 480
+      },
+      "interpolate": true,
+      "ui": {
+        "entry": "demo.tsx",
+        "tsconfig": "tsconfig.json",
+        "css": [
+          "upstream/src/app/globals.css"
+        ],
+        "views": {
+          "dx": "view_dx",
+          "dy": "view_dy",
+          "on": "view_on",
+          "sel": "view_sel",
+          "hits": "view_hits"
+        },
+        "credit": "UI reused from UIdesign@2f97712 (unchanged)"
+      }
+    },
+    {
+      "name": "mockcraft-portrait",
+      "title": "mockcraft · portrait",
+      "wasm": "state.wasm",
+      "export": "step",
+      "state": ["x", "y", "right", "down", "hits"],
+      "init": { "x": 0, "y": 0, "right": 1, "down": 1, "hits": 0 },
+      "altInits": [
+        { "x": 5, "y": 3, "right": 0, "down": 1, "hits": 0 },
+        { "x": 20, "y": 9, "right": 1, "down": 0, "hits": 21 }
+      ],
+      "steps": 160,
+      "stepMs": 150,
+      "layout": {
+        "aspect": "portrait",
+        "width": 480
+      },
+      "ui": {
+        "entry": "demo.tsx",
+        "tsconfig": "tsconfig.json",
+        "css": [
+          "upstream/src/app/globals.css"
+        ],
+        "views": {
+          "dx": "view_dx",
+          "dy": "view_dy",
+          "on": "view_on",
+          "sel": "view_sel",
+          "hits": "view_hits"
+        },
+        "credit": "UI reused from UIdesign@2f97712 (unchanged)"
+      }
     }
   ]
 }

@@ -12,7 +12,7 @@ import { CodedError } from './errors.js';
 
 export const CONFIG_FILE = 'readme-runtime.json';
 export const LOCK_FILE = 'readme-runtime.lock.json';
-const CARD_KEYS = new Set(['name', 'wasm', 'build', 'export', 'state', 'init', 'altInits', 'steps', 'hold', 'stepMs', 'loops', 'interpolate', 'bits', 'halt', 'haltExport', 'title', 'out', 'ui']);
+const CARD_KEYS = new Set(['name', 'wasm', 'build', 'export', 'state', 'init', 'altInits', 'steps', 'hold', 'stepMs', 'loops', 'interpolate', 'layout', 'bits', 'halt', 'haltExport', 'title', 'out', 'ui']);
 const UI_KEYS = new Set(['entry', 'tsconfig', 'css', 'views', 'width', 'height', 'credit']);
 
 export class ConfigError extends Error {}
@@ -86,6 +86,7 @@ export function loadConfig(configPath) {
         stepMs: c.stepMs ?? DEFAULTS.stepMs,
         loops: c.loops ?? DEFAULTS.loops,
         ...(c.interpolate !== undefined ? { interpolate: c.interpolate } : {}),
+        ...(c.layout !== undefined ? { layout: c.layout } : {}),
         altInits: c.altInits ?? DEFAULTS.altInits,
         bits: c.bits ?? DEFAULTS.bits,
         haltValue: c.halt ?? null,
@@ -297,9 +298,11 @@ export async function build(configPath, { only = [], force = false, log = consol
     // what to paste into README.md: the card, and each other initial value under its own URL
     // (WebKit shares the document of images with the same URL and would switch it per paint)
     const embed = [`![${card.name}](${card.out})`, ...altInitEmbeds(card.options).map((a) => `![${card.name} from ${a.label}](${card.out}?${a.id}#${a.id})`)];
-    results.push({ name: card.name, build: buildState, card: cardState, out: card.out, summary, reason, ...(lastGen ? { steps: lastGen.verification.endAt, end: lastGen.verification.trace.end, execution: lastGen.execution, ui: lastGen.ui, ...(lastGen.state ? { state: lastGen.state } : {}) } : {}), perf: perf.report, ...(perf.warnings.length ? { warnings: perf.warnings } : {}), embed });
+    // layout warnings (#11) come with the card that was generated, next to the perf ones
+    const warnings = [...perf.warnings, ...(lastGen?.layout?.warnings ?? [])];
+    results.push({ name: card.name, build: buildState, card: cardState, out: card.out, summary, reason, ...(lastGen ? { steps: lastGen.verification.endAt, end: lastGen.verification.trace.end, execution: lastGen.execution, ui: lastGen.ui, ...(lastGen.layout ? { layout: lastGen.layout } : {}), ...(lastGen.state ? { state: lastGen.state } : {}) } : {}), perf: perf.report, ...(warnings.length ? { warnings } : {}), embed });
     log(`${card.name}: wasm ${buildState === 'none' ? 'prebuilt' : buildState === 'cached' ? 'up to date (sources unchanged)' : 'rebuilt'} · card ${cardState === 'cached' ? 'up to date' : cardState === 'unchanged' ? 'regenerated (identical)' : `written ${card.out}`}${summary ? ` · ${summary}` : ''}`);
-    for (const w of perf.warnings) log(`${card.name}: warning ${w.code}: ${w.message} (fix: ${JSON.stringify(w.fix)} in ${CONFIG_FILE})`);
+    for (const w of warnings) log(`${card.name}: warning ${w.code}: ${w.message} (fix: ${JSON.stringify(w.fix)} in ${CONFIG_FILE})`);
   }
   // keep entries of cards not selected; drop entries of cards removed from the config
   for (const name of Object.keys(lock.cards)) if (!cfg.cards.some((c) => c.name === name)) delete lock.cards[name];

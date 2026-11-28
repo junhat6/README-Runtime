@@ -2,15 +2,81 @@
 // the CSS machine. The machine is the same as for trace cards; only the display differs.
 import { altInitAnchors, altInitCss, altInitId, clockAnimation, declarations, interpAnimation, levelClass, levelStyle, rootStyle } from '../runtime/machine.js';
 import { CHROME, esc, footerRule, frameAndHeader, themeCss } from './chrome.js';
+import { CodedError } from '../errors.js';
 
-export function uiLayout(ui) {
+const r2 = (v) => Math.round(v * 100) / 100;
+const r4 = (v) => Math.round(v * 10000) / 10000;
+
+// Named aspect ratios of "layout.aspect" (width : height).
+export const ASPECTS = { landscape: [16, 9], square: [1, 1], portrait: [4, 5] };
+export const LAYOUT_LIMITS = { minWidth: 360, maxWidth: 1600, minUiHeight: 120 };
+
+// Where the UI goes on the card. Three sizes are kept apart:
+//   - the card (W x H): the SVG's width, height and viewBox ("layout.width", "layout.aspect");
+//   - the UI region: the card minus header, footer and padding;
+//   - the design box (ui.width x ui.height): the size the component is laid out at.
+// "layout.fit" places the design box in the region: "none" at 1:1, "contain" scaled down
+// (never up) to fit whole, "cover" scaled to fill the region; what falls outside the region is
+// clipped. Without "layout" the result is the card as it always was (no scaling, no clipping).
+export function uiLayout(ui, layout = null) {
   const pad = 24, { head, foot } = CHROME;
-  const W = Math.max(560, ui.width + pad * 2);
-  return { W, H: head + 16 + ui.height + 12 + foot, pad, head, foot, uiX: Math.round((W - ui.width) / 2), uiY: head + 16 };
+  const uiTop = head + 16, chromeH = head + 16 + 12 + foot;
+  const uw = ui.width, uh = ui.height;
+  const aspect = layout?.aspect ?? 'auto';
+  const fit = layout?.fit ?? (aspect === 'auto' ? 'none' : 'contain');
+  const W = layout?.width ?? Math.max(560, uw + pad * 2);
+  const RW = W - pad * 2;
+  let H, RH, scale;
+  if (aspect === 'auto') {
+    scale = fit === 'contain' ? Math.min(1, RW / uw) : 1;
+    RH = scale === 1 ? uh : Math.ceil(uh * scale);
+    H = chromeH + RH;
+  } else {
+    const [a, b] = ASPECTS[aspect] ?? aspect.split(':').map(Number);
+    H = Math.round((W * b) / a);
+    RH = H - chromeH;
+    if (RH < LAYOUT_LIMITS.minUiHeight) {
+      throw new CodedError('LAYOUT_TOO_SMALL', `a ${W} px wide card at ${aspect}${ASPECTS[aspect] ? ` (${a}:${b})` : ''} is ${H} px high, which leaves ${RH} px for the UI after the header and footer (${chromeH} px); at least ${LAYOUT_LIMITS.minUiHeight} px are needed`, { width: W, height: H, uiRegionHeight: RH });
+    }
+    scale = fit === 'none' ? 1 : fit === 'contain' ? Math.min(1, RW / uw, RH / uh) : Math.max(RW / uw, RH / uh);
+  }
+  const region = { x: pad, y: uiTop, w: RW, h: RH };
+  const bw = uw * scale, bh = uh * scale;
+  let bx = pad + (RW - bw) / 2, by = uiTop + (RH - bh) / 2;
+  if (scale === 1) { bx = Math.round(bx); by = Math.round(by); } // at 1:1 the UI stays on whole pixels (as it always was)
+  // the visible part: the design box clipped to the region
+  const vx = Math.max(bx, region.x), vy = Math.max(by, region.y);
+  const vw = Math.min(bx + bw, region.x + RW) - vx, vh = Math.min(by + bh, region.y + RH) - vy;
+  return {
+    W, H, pad, head, foot, aspect, fit, scale,
+    region,
+    box: { x: r2(bx), y: r2(by), w: r2(bw), h: r2(bh) },
+    // the foreignObject: the visible part, and where the design box sits relative to it
+    uiX: r2(vx), uiY: r2(vy), uiW: r2(vw), uiH: r2(vh), offX: r2(bx - vx), offY: r2(by - vy),
+    clipped: { x: r4(1 - vw / bw), y: r4(1 - vh / bh) },
+  };
 }
 
-export function renderUiCard(machine, meta, ui) {
-  const L = uiLayout(ui);
+// What a card's layout means for its viewers: clipped parts, small text, an empty region.
+// Only for cards that set "layout" (a card without it keeps the size it always had).
+export function layoutWarnings(L) {
+  const w = [];
+  if (L.clipped.x > 0.001 || L.clipped.y > 0.001) {
+    const parts = [L.clipped.x > 0.001 ? `${Math.round(L.clipped.x * 100)}% of its width` : '', L.clipped.y > 0.001 ? `${Math.round(L.clipped.y * 100)}% of its height` : ''].filter(Boolean).join(' and ');
+    w.push({ code: 'LAYOUT_CLIPPED', message: `fit "${L.fit}" cuts ${parts} off the UI`, fix: { layout: { fit: 'contain' } } });
+  }
+  if (L.scale < 0.75) {
+    w.push({ code: 'LAYOUT_SMALL_TEXT', message: `the UI is shown at ${Math.round(L.scale * 100)}% (14 px text becomes ${r2(14 * L.scale)} px)`, fix: { layout: { width: Math.ceil((L.W - L.pad * 2) / L.scale * 0.75) + L.pad * 2 } } });
+  }
+  const shown = Math.min(L.box.w, L.region.w) * Math.min(L.box.h, L.region.h);
+  if (shown / (L.region.w * L.region.h) < 0.6) {
+    w.push({ code: 'LAYOUT_EMPTY', message: `the UI fills ${Math.round((shown / (L.region.w * L.region.h)) * 100)}% of the space the card gives it`, fix: { layout: { aspect: 'auto' } } });
+  }
+  return w;
+}
+
+export function renderUiCard(machine, meta, ui, layout = null) {
+  const L = uiLayout(ui, layout);
   const { W, H } = L;
   const out = machine.out;
   const steps = machine.steps;
@@ -61,13 +127,23 @@ export function renderUiCard(machine, meta, ui) {
   const sy = H - L.foot + 14;
   let disp = '<g class="C"><g class="D">';
   disp += `<rect class="rr-prog" x="0" y="${H - L.foot - 1}" width="${W}" height="2"/>`;
-  disp += `<foreignObject x="${L.uiX}" y="${L.uiY}" width="${ui.width}" height="${ui.height}">`;
+  disp += `<foreignObject x="${L.uiX}" y="${L.uiY}" width="${L.uiW}" height="${L.uiH}">`;
   // Firefox re-matches @container style() rules (the variant switches) only when the change
   // does not come from an animation alone; a size container whose width follows the step
   // makes it re-evaluate them on every step. It is an extra outer element: the UI wrapper
   // (which receives the project's html/body rules) keeps its fixed px size.
-  disp += `<div xmlns="http://www.w3.org/1999/xhtml" class="rr-q" style="width:calc(${ui.width}px + mod(var(--rsx), 64) * .25px);height:${ui.height}px;container-type:inline-size">`;
+  // Scaling and clipping are done here, in CSS on the wrapper inside the foreignObject: WebKit
+  // ignores an SVG transform or a nested <svg viewBox> around a foreignObject and draws its
+  // content at 1:1 (measured for #11). The UI keeps its design size inside the wrapper.
+  // WebKit does not clip transformed content to the foreignObject either (a "cover" UI spilled
+  // over the card's padding), so a moved UI is clipped by an HTML box of the visible size.
+  const moved = L.scale !== 1 || L.offX || L.offY;
+  const place = !moved ? '' : `;transform:${L.offX || L.offY ? `translate(${L.offX}px,${L.offY}px)` : ''}${L.scale !== 1 ? `${L.offX || L.offY ? ' ' : ''}scale(${r4(L.scale)})` : ''};transform-origin:0 0`;
+  const XHTML = 'xmlns="http://www.w3.org/1999/xhtml" ';
+  if (moved) disp += `<div ${XHTML}class="rr-clip" style="width:${L.uiW}px;height:${L.uiH}px;overflow:hidden">`;
+  disp += `<div ${moved ? '' : XHTML}class="rr-q" style="width:calc(${ui.width}px + mod(var(--rsx), 64) * .25px);height:${ui.height}px;container-type:inline-size${place}">`;
   disp += `<div class="rr-ui" style="position:relative;width:${ui.width}px;height:${ui.height}px">${ui.markup}</div></div>`;
+  if (moved) disp += '</div>';
   disp += '</foreignObject>';
   disp += `<text x="24" y="${sy + 14}" class="rr-l">STEP</text>`;
   for (let d = 0; d < stepDigits; d++) disp += `<g class="rr-sd s${d}" transform="translate(${64 + (stepDigits - 1 - d) * 9} ${sy})" clip-path="url(#rrcs)"><use href="#rrds"/></g>`;

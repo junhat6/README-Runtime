@@ -4,7 +4,8 @@ import { compileStep, MAX_STATE } from './compiler/program.js';
 import { toCss, textDepth, MAX_DECL_DEPTH, STORED_LIMIT } from './compiler/css.js';
 import { buildMachine, buildInterpolation, MAX_STEPS, altInitId } from './runtime/machine.js';
 import { renderCard } from './render/card.js';
-import { renderUiCard } from './render/ui-card.js';
+import { renderUiCard, uiLayout, layoutWarnings, ASPECTS, LAYOUT_LIMITS } from './render/ui-card.js';
+import { CodedError } from './errors.js';
 import { checkWellFormed } from './render/xml.js';
 import { verifyRun, verifyInterpolation } from './verify.js';
 import { TOOL_VERSION } from './version.js';
@@ -116,6 +117,37 @@ export function interpolateOptions(o, views) {
   throw new OptionError('"interpolate" must be a boolean, an easing string ("linear", "ease", ...), or an object { easing?, views? }');
 }
 
+// "layout": the card's size and how the UI sits in it (#11). Returns null when it is absent,
+// which keeps the card as it always was. Fit modes and sizes not implemented yet are refused,
+// never replaced by another mode silently.
+const FITS = new Set(['none', 'contain', 'cover']);
+export function layoutOptions(o) {
+  if (o.layout === undefined || o.layout === null) return null;
+  const l = o.layout;
+  if (!isObject(l)) throw new OptionError('"layout" must be an object { aspect?, width?, fit? }');
+  for (const k of Object.keys(l)) if (!['aspect', 'width', 'fit'].includes(k)) throw new OptionError(`unknown key "layout.${k}" (allowed: aspect, width, fit)`);
+  const aspect = l.aspect ?? 'auto';
+  if (!(aspect === 'auto' || Object.hasOwn(ASPECTS, aspect) || (typeof aspect === 'string' && /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(aspect)))) {
+    throw new OptionError(`"layout.aspect" must be "auto", ${Object.entries(ASPECTS).map(([k, [a, b]]) => `"${k}" (${a}:${b})`).join(', ')} or "W:H" with whole numbers up to 999 (e.g. "3:2"), got ${JSON.stringify(aspect)}`);
+  }
+  if (typeof aspect === 'string' && aspect.includes(':')) {
+    const [a, b] = aspect.split(':').map(Number);
+    if (a / b > 4 || b / a > 4) throw new OptionError(`"layout.aspect" ${aspect} is more than 4 times wider than high (or higher than wide); keep it between 1:4 and 4:1`);
+  }
+  if (l.width !== undefined && !isInt(l.width, LAYOUT_LIMITS.minWidth, LAYOUT_LIMITS.maxWidth)) {
+    throw new OptionError(`"layout.width" must be a whole number of px between ${LAYOUT_LIMITS.minWidth} and ${LAYOUT_LIMITS.maxWidth} (the SVG's width; README shows it scaled to the page)`);
+  }
+  if (l.fit !== undefined && l.fit !== 'reflow' && !FITS.has(l.fit)) throw new OptionError(`"layout.fit" must be "none", "contain" or "cover", got ${JSON.stringify(l.fit)}`);
+  if (l.fit === 'reflow') {
+    throw new CodedError('LAYOUT_UNSUPPORTED', '"layout.fit": "reflow" (laying the component out again at the card\'s size) is not supported yet; use "contain" (scale the UI down to fit) or "cover" (fill and clip)', { key: 'layout.fit', value: 'reflow' });
+  }
+  if (!o.ui && (aspect !== 'auto' || l.width !== undefined || (l.fit !== undefined && l.fit !== 'none'))) {
+    throw new CodedError('LAYOUT_UNSUPPORTED', 'a trace card is 800 x 300 for now: "layout" on a card without "ui" accepts only "aspect": "auto" (other sizes and aspects come later)', { key: 'layout' });
+  }
+  if (aspect === 'auto' && l.fit === 'cover') throw new OptionError('"layout.fit": "cover" fills a card of a given shape: set "layout.aspect" too (with "aspect": "auto" the card takes the height of the UI)');
+  return { aspect, ...(l.width !== undefined ? { width: l.width } : {}), ...(l.fit !== undefined ? { fit: l.fit } : {}) };
+}
+
 export async function generate(wasmBytes, opts) {
   const o = { ...DEFAULTS, ...opts };
   const st = stateOptions(o);
@@ -146,6 +178,7 @@ export async function generate(wasmBytes, opts) {
     });
   }
   const interpSpec = interpolateOptions(o, views);
+  const layoutSpec = layoutOptions(o);
   const program = compileStep(wasmBytes, { exportName: o.export, haltExport: o.haltExport ?? null, views, state: st.names });
   const machine = buildMachine(program, { init: st.init, steps: o.steps, hold: o.hold, haltValue: o.haltValue ?? null });
   // Browsers silently drop calc() trees nested too deeply; the translation splits
@@ -194,7 +227,7 @@ export async function generate(wasmBytes, opts) {
     wasmSha256: sha256(wasmBytes),
     cssSnippet: `${exportName}() in CSS → --rxa: ${toCss(stateDef.ast)}`,
   };
-  let svg, ui = null;
+  let svg, ui = null, layout = null;
   if (o.ui) {
     const { buildUi } = await import('./ui/index.js');
     ui = await buildUi(o.ui, machine, verification, { cwd: o.cwd ?? process.cwd(), interpolate: interpSpec });
@@ -209,7 +242,14 @@ export async function generate(wasmBytes, opts) {
         try { verifyInterpolation(machine, a.trace, { init: a.init }); } catch (e) { e.message = `altInits ${a.label}: ${e.message}`; throw e; }
       }
     }
-    svg = renderUiCard(machine, { ...meta, credit: o.ui.credit ?? '' }, ui);
+    svg = renderUiCard(machine, { ...meta, credit: o.ui.credit ?? '' }, ui, layoutSpec);
+    // the card's size and where the UI sits (for build --json, the GUI and the browser tests)
+    const L = uiLayout(ui, layoutSpec);
+    layout = {
+      width: L.W, height: L.H, aspect: L.aspect, fit: L.fit, scale: Number(L.scale.toFixed(4)),
+      design: { width: ui.width, height: ui.height }, region: L.region, uiBox: L.box, clipped: L.clipped,
+      warnings: layoutSpec ? layoutWarnings(L) : [],
+    };
   } else {
     svg = renderCard(machine, meta, { bits: o.bits });
   }
@@ -240,5 +280,5 @@ export async function generate(wasmBytes, opts) {
     cycle,
     ...(ui?.info?.interpolation ? { interpolation: { ...ui.info.interpolation, ...(machine.interpolation ? { periodicWrap: machine.interpolation.periodic } : {}) } } : {}),
   };
-  return { svg, verification, machine, program, state, execution, ui: ui?.info ?? null, uiInputs: ui?.inputs ?? [], perf: perfReport(o, svg) };
+  return { svg, verification, machine, program, state, execution, layout, ui: ui?.info ?? null, uiInputs: ui?.inputs ?? [], perf: perfReport(o, svg) };
 }
