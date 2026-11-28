@@ -308,7 +308,7 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 readme-runtime analyze [dir]
 readme-runtime init --ui <file.tsx>[#Export] [--name demo] [--css a.css,b.css]
 readme-runtime init [--wasm <file.wasm>] [--export <name>] [--init <n>]
-readme-runtime build [names...] [--force]
+readme-runtime build [names...] [--force] [--quick]
 readme-runtime check
   readme-runtime render <file.wasm> --init <n> [-o card.svg] [--export step] [--steps 120] [--halt <n>] [--halt-export <name>] [--loops auto|infinite|<n>] [--title <text>] [--step-ms 150] [--hold 12] [--bits 20]
 readme-runtime inspect <file.wasm>
@@ -366,6 +366,7 @@ CSSには桁あふれする整数型がなく、`calc()` は浮動小数点で�
 
 - **設定した実行の全状態**と、**変種で表すview（64通り以内）の全値**は、直接描画と一致することをビルド時に確認します。
 - 値の範囲が広いview（数値の束縛）は、範囲が8,192値以内なら全値を1つずつ確認します（他のviewはランダム）。
+- 試行錯誤の間は `build --quick` で、実行で現れるview値だけを確認できます（t-rex-runner のカードで生成 36 秒 → 9 秒。生成されるカードは同じで、`UI_QUICK` で警告します）。`--quick` なしの `build` と CI の `check` は、ここに挙げた確認をすべて行います。
 - **広いview同士の組み合わせは、抽出による確認です。** 例えば「`x` と `y` がともに特定の範囲にあるときだけ色が変わる」部品では、SVGの初期値を書き換えた先の状態が確認から漏れることがあります。どのviewを全値確認し、どのviewを抽出で済ませたかは、`build --json` の `ui.verifiedEachValue` / `ui.sampledViews` に出ます。
 
 既存UIのカード（`ui`）の制約:

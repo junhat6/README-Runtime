@@ -203,9 +203,10 @@ function hashListed(dir, listed) {
 // can never be stable inputs.
 const allOutputs = (cfg) => cfg.cards.flatMap((c) => [c.wasm, c.out]);
 
-export function renderKey(card, wasmHash, uiFiles = null) {
+// quick: built with --quick (fewer UI checks): a later full build regenerates and checks it again
+export function renderKey(card, wasmHash, uiFiles = null, quick = false) {
   const { cwd, ...options } = card.options;
-  return sha256(JSON.stringify({ wasm: wasmHash, options, generator: generatorHash(), ui: uiFiles }));
+  return sha256(JSON.stringify({ wasm: wasmHash, options, generator: generatorHash(), ui: uiFiles, ...(quick ? { quick: true } : {}) }));
 }
 
 export function readLock(dir) {
@@ -230,7 +231,7 @@ function writeLock(dir, lock) {
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 
 // Build every selected card. Returns a list of { name, build, card, summary } entries.
-export async function build(configPath, { only = [], force = false, log = console.log, quiet = false } = {}) {
+export async function build(configPath, { only = [], force = false, quick = false, log = console.log, quiet = false } = {}) {
   const cfg = loadConfig(configPath);
   const lock = readLock(cfg.dir);
   const selected = only.length ? cfg.cards.filter((c) => only.includes(c.name)) : cfg.cards;
@@ -264,23 +265,28 @@ export async function build(configPath, { only = [], force = false, log = consol
     // UI cards also depend on every file the last render read (the demo, the reused
     // components, the stylesheets): their current hashes are part of the key.
     const uiFiles = card.options.ui ? hashListed(cfg.dir, prev.uiInputs) : null;
-    const key = renderKey(card, entry.wasm, uiFiles);
+    const quickUi = quick && !!card.options.ui;
+    const fullKey = renderKey(card, entry.wasm, uiFiles);
+    const key = quickUi ? renderKey(card, entry.wasm, uiFiles, true) : fullKey;
     const outPath = path.join(cfg.dir, card.out);
     const outOk = fs.existsSync(outPath) && prev.out === sha256(normalizeEol(fs.readFileSync(outPath, 'utf8')));
     let cardState;
     let summary = '';
     let reason = null;
     let lastGen = null;
-    if (!force && prev.render === key && outOk) {
+    // a card checked fully is not rebuilt for --quick; one built with --quick is rebuilt (and
+    // checked fully) by a build without it
+    if (!force && (prev.render === key || (quickUi && prev.render === fullKey)) && outOk) {
       cardState = 'cached';
     } else {
       const changedUi = card.options.ui && uiFiles && prev.uiInputs ? Object.entries(uiFiles).filter(([f, h]) => prev.uiInputs[f] !== h).map(([f]) => f) : [];
       const why = force ? ['forced'] : !prev.render ? ['first build'] : [
         ...(prev.wasm !== entry.wasm ? ['wasm changed'] : []),
         ...(changedUi.length ? [`ui files changed: ${changedUi.join(', ')}`] : []),
+        ...(prev.quick && !quickUi ? ['last built with --quick: checking every view value now'] : []),
       ];
       reason = why.length ? why.join('; ') : !outOk ? 'card missing or edited' : 'options or generator changed';
-      const r = await generate(wasm, card.options);
+      const r = await generate(wasm, { ...card.options, ...(quickUi ? { quick: true } : {}) });
       lastGen = r;
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       const old = fs.existsSync(outPath) ? normalizeEol(fs.readFileSync(outPath, 'utf8')) : null;
@@ -291,7 +297,9 @@ export async function build(configPath, { only = [], force = false, log = consol
       const end = r.verification.trace.end;
       summary = `${kb(Buffer.byteLength(r.svg))}, ${end.kind === 'halt' ? `halts at step ${end.at}` : end.kind === 'trap' ? `traps at step ${end.at}` : `${end.at} steps`}, verified against Wasm under ${Object.keys(r.verification.models).length} browser arithmetic models`;
     }
-    entry.render = card.options.ui ? renderKey(card, entry.wasm, entry.uiInputs) : key;
+    const quickChecked = cardState === 'cached' ? !!prev.quick : quickUi;
+    entry.render = card.options.ui ? renderKey(card, entry.wasm, entry.uiInputs, quickChecked) : key;
+    if (quickChecked) entry.quick = true; else delete entry.quick;
     lock.cards[card.name] = entry;
     // what the card asks of its viewers (also for a cached card: from its options and file)
     const perf = lastGen ? lastGen.perf : perfReport({ ...DEFAULTS, ...card.options }, normalizeEol(fs.readFileSync(outPath, 'utf8')));

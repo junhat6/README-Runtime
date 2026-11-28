@@ -99,7 +99,7 @@ export function perfReport(o, svg) {
   if (wide) {
     warnings.push({
       code: 'PERF_WIDE_SELECTION',
-      message: `the display selects ${selectedValues} state values${nextSelections ? ` (+ ${nextSelections} next-step values for interpolation)` : ''} from ${o.steps + 1} levels (${selectionTerms} terms) on every step; fewer steps, or views that read fewer state values, keep each update cheap`,
+      message: `the display selects ${selectedValues} state values${nextSelections ? ` (+ ${nextSelections} next-step values for interpolation)` : ''} from ${o.steps + 1} levels (${selectionTerms} terms) on every step, so each update costs about values x levels (measured in Chromium at 150 ms per step: 401 terms 19 ms of style per second, 1,604 terms 35; t-rex-runner's 3,246 terms at 33 ms per step about 20% of a core); fewer steps, or views that read fewer state values, keep each update cheap`,
       fix: { steps: fewer },
     });
   }

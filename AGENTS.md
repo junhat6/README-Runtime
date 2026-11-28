@@ -11,6 +11,7 @@ RR="npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.g
 $RR analyze --json                 # what can be reused: components[].reusable, canvas[], warnings, nextSteps
 $RR init --ui src/components/X.tsx#X --name demo --json   # scaffold + CI workflow; returns "tool"
 $RR build --json                   # repeat until ok; only changed cards are rebuilt (cards[].reason)
+$RR build --quick --json           # while iterating: UI cards checked on the run's states only (same cards)
 $RR check --json                   # what CI runs; never writes
 ```
 
@@ -94,7 +95,9 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    `combinations`, `ui.elements` / `markupBytes` / `cssBytes` the size. `UI_STRUCTURAL_CSS` means child/sibling selectors may style switched elements
    differently than in the app: look at the card. Each value of a wide view is checked against
    the component (`ui.verifiedEachValue`; `ui.sampledViews` were too wide), but combinations of
-   wide views are only sampled: a condition on two of them at once can slip through.
+   wide views are only sampled: a condition on two of them at once can slip through. `build --quick`
+   checks only the view values the run shows (t-rex-runner: 36 s -> 9 s) and warns `UI_QUICK`; the
+   card is the same, and a build without it (or CI's `check`) runs every check again.
 5. On an error, act on `error.code` + `error.hint`. Frequent ones: `WASM_UNSUPPORTED` (rewrite the
    named construct), `RANGE_*` (values too large for exact CSS), `UI_NONLINEAR` (make the dependence
    linear or the view smaller), `UI_RENDER` (missing props / browser APIs during render),

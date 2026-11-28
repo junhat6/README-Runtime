@@ -22,8 +22,9 @@ Usage:
                                    scaffold a UI card around one of your components
   readme-runtime init [--wasm <file.wasm>] [--export <name>] [--init <n>]
                                    create ${CONFIG_FILE} and a check-only GitHub workflow
-  readme-runtime build [names...] [--force]
-                                   rebuild changed .wasm (build commands) and cards
+  readme-runtime build [names...] [--force] [--quick]
+                                   rebuild changed .wasm (build commands) and cards; --quick
+                                   checks UI cards on the run's states only (faster; same cards)
   readme-runtime check             CI: fail if a committed card is stale (never writes)
   readme-runtime render <file.wasm> --init <n> [-o card.svg] [options]
   readme-runtime inspect <file.wasm>
@@ -44,7 +45,7 @@ Common options:
   -v, --version        show the version
 `;
 
-const BOOLEAN = new Set(['json', 'force', 'no-render', 'help', 'version']);
+const BOOLEAN = new Set(['json', 'force', 'quick', 'no-render', 'help', 'version']);
 
 function parseArgs(argv) {
   const pos = [];
@@ -117,7 +118,7 @@ async function run(cmd, pos, flags, log) {
       return { ok: true, created: lines.filter((l) => /^(created|kept)/.test(l)), tool: `npx --yes ${tool.spec}`, pinned: tool.pinned, ...(warning ? { warnings: [warning] } : {}) };
     }
     case 'build': {
-      const results = await build(configPath, { only: pos, force: !!flags.force, log, quiet: !!flags.json });
+      const results = await build(configPath, { only: pos, force: !!flags.force, quick: !!flags.quick, log, quiet: !!flags.json });
       for (const r of results) for (const w of [...(r.ui?.warnings ?? []), ...(r.step?.warnings ?? [])]) log(`${r.name}: warning ${w.code}: ${w.message}`);
       const written = results.filter((r) => r.card === 'written');
       if (written.length) {

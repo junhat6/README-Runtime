@@ -221,7 +221,9 @@ function probes(base, range) {
 // views: [{ name, range: { lo, hi } }]; base: { name: value } (the run's first view values);
 // samples: view-value objects that must reproduce exactly (the verified run); cssAttrs:
 // attribute names the stylesheets select on.
-export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = new Set() }) {
+// quick (build --quick): check the run's states only, not the values an edited initial value could
+// reach; the template is the same either way (checks never change it).
+export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = new Set(), quick = false }) {
   const cache = new Map();
   const classes = new Set();
   const draw = (props) => render(bundle, props, cache, classes);
@@ -455,11 +457,11 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
   const random = () => Object.fromEntries(views.map((v) => [v.name, v.range.lo + Math.floor(rnd() * (v.range.hi - v.range.lo + 1))]));
   const extra = [];
-  for (let i = 0; i < 64; i++) extra.push(random());
-  extra.push(Object.fromEntries(views.map((v) => [v.name, v.range.lo])), Object.fromEntries(views.map((v) => [v.name, v.range.hi])));
-  for (const sw of switches) for (const x of sw.variants) extra.push({ ...random(), ...x.combo });
+  if (!quick) for (let i = 0; i < 64; i++) extra.push(random());
+  if (!quick) extra.push(Object.fromEntries(views.map((v) => [v.name, v.range.lo])), Object.fromEntries(views.map((v) => [v.name, v.range.hi])));
+  if (!quick) for (const sw of switches) for (const x of sw.variants) extra.push({ ...random(), ...x.combo });
   const wide = views.filter((v) => !regions.has(v.name)).sort((a, b) => (a.range.hi - a.range.lo) - (b.range.hi - b.range.lo));
-  let budget = EXHAUSTIVE_BUDGET;
+  let budget = quick ? 0 : EXHAUSTIVE_BUDGET;
   info.verifiedEachValue = [];
   info.sampledViews = [];
   for (const v of wide) {
@@ -485,6 +487,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   }
   info.verifiedStates = samples.length;
   info.verifiedRandomStates = extra.length;
+  if (quick) info.quick = true;
   return { template, info, merged: { template: merged.template, discrete: merged.discrete } };
 }
 

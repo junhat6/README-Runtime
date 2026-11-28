@@ -112,7 +112,7 @@ function structuralSelectors(css, switched) {
 }
 
 // ui: { entry, tsconfig?, css?, views, width?, height?, credit? }  (paths relative to cwd)
-export async function buildUi(ui, machine, verification, { cwd = process.cwd(), interpolate = null } = {}) {
+export async function buildUi(ui, machine, verification, { cwd = process.cwd(), interpolate = null, quick = false } = {}) {
   const bundle = await bundleEntry(ui.entry, { tsconfig: ui.tsconfig, cwd });
   const views = Object.keys(machine.viewProps).map((name) => ({ name, range: machine.viewRanges[name] }));
   const samples = verification.viewSamples;
@@ -121,7 +121,7 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
   // of such an attribute is visual even though data-*/aria-* usually are not
   const pre = await compileUiCss(ui.css ?? [], classCandidates([renderWith(bundle, samples[0])]), { cwd });
   const cssAttrs = new Set([...pre.css.matchAll(/(?:\[|\battr\()\s*([a-zA-Z_][\w:.-]*)/g)].map((m) => m[1].toLowerCase()));
-  const inferred = inferTemplate(bundle, views, { base: samples[0], samples, cssAttrs });
+  const inferred = inferTemplate(bundle, views, { base: samples[0], samples, cssAttrs, quick });
   const { info } = inferred;
   const continuousSet = new Set(info.continuousViews);
   const activeViews = !interpolate ? [] : (interpolate.views ?? info.continuousViews).filter((v) => continuousSet.has(v));
@@ -208,6 +208,12 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
   // Variants are wrapped in <rr-case> elements and the hidden copies stay in the document, so
   // child/sibling selectors (li + li, :nth-child, :last-child, space-y-*) can match differently
   // around switched elements. Not detected per element: say that the card needs a look.
+  if (quick) {
+    warnings.push({
+      code: 'UI_QUICK',
+      message: `built with --quick: the UI was checked against the component for the ${samples.length} view values the run shows, not for the values an edited initial value can reach; the card is the same, and "build" without --quick (or CI's check) checks those too`,
+    });
+  }
   if (structural.length) {
     warnings.push({
       code: 'UI_STRUCTURAL_CSS',

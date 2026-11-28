@@ -231,7 +231,7 @@ export async function generate(wasmBytes, opts) {
   let svg, ui = null, layout = null;
   if (o.ui) {
     const { buildUi } = await import('./ui/index.js');
-    ui = await buildUi(o.ui, machine, verification, { cwd: o.cwd ?? process.cwd(), interpolate: interpSpec });
+    ui = await buildUi(o.ui, machine, verification, { cwd: o.cwd ?? process.cwd(), interpolate: interpSpec, quick: !!o.quick });
     if (ui.interpolatedViews.length) {
       machine.interpolation = buildInterpolation(program, machine, ui.interpolatedViews, { easing: interpSpec.easing, periodic: allSeamlessCycles });
       for (const d of [...machine.interpolation.dDefs, ...machine.interpolation.uiDefs]) {

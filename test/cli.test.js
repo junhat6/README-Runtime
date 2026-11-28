@@ -248,6 +248,36 @@ export default function Demo({ t }: { t: number }) {
   assert.ok(fs.readFileSync(path.join(dir, 'readme-runtime/demo.svg'), 'utf8').includes('#535353'));
 });
 
+test('build --quick checks a UI card on the run only: the same card, and a build without it checks every value', (t) => {
+  // t-rex-runner: 45-108 s per build while iterating, 86% of it checking view values the run
+  // does not show (an edited initial value could)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-quick-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(dir, 'Bar.jsx'), 'export function Bar({ w }) { return <div style={{ width: 300, height: 40 }}><i style={{ display: "block", width: w * 2, height: 10, background: "#09f" }} /><b>{w}</b></div>; }\n');
+  assert.equal(run(['init', '--ui', 'Bar.jsx#Bar', '--name', 'bar'], dir).status, 0);
+  const cfgFile = path.join(dir, 'readme-runtime.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+  cfg.cards[0].build.command = cfg.cards[0].build.command.replace(/^npx --yes -p \S+ asc/, `node ${JSON.stringify(path.join(root, 'node_modules/assemblyscript/bin/asc.js'))}`);
+  fs.writeFileSync(cfgFile, JSON.stringify(cfg));
+  fs.writeFileSync(path.join(dir, 'readme-runtime/demo/bar/demo.tsx'), 'import { Bar } from "../../../Bar";\nexport default function Demo({ t }: { t: number }) { return <Bar w={t} />; }\n');
+  const svg = () => fs.readFileSync(path.join(dir, 'readme-runtime/bar.svg'), 'utf8');
+  const quick = run(['build', '--quick'], dir);
+  assert.equal(quick.status, 0, JSON.stringify(quick.json.error));
+  const q = quick.json.cards[0];
+  assert.deepEqual([q.card, q.ui.quick, q.ui.verifiedRandomStates, q.ui.verifiedStates], ['written', true, 0, 101]);
+  assert.ok(q.ui.warnings.some((w) => w.code === 'UI_QUICK'));
+  const quickSvg = svg();
+  assert.equal(run(['build', '--quick'], dir).json.cards[0].card, 'cached');
+  const full = run(['build'], dir).json.cards[0];
+  assert.deepEqual([full.card, full.reason], ['unchanged', 'last built with --quick: checking every view value now']);
+  assert.ok(full.ui.verifiedRandomStates >= 66 && !full.ui.quick && !full.ui.warnings?.some((w) => w.code === 'UI_QUICK'));
+  assert.equal(svg(), quickSvg);
+  // a card checked fully is not rebuilt with fewer checks
+  assert.equal(run(['build', '--quick'], dir).json.cards[0].card, 'cached');
+  assert.ok(!('quick' in JSON.parse(fs.readFileSync(path.join(dir, 'readme-runtime.lock.json'), 'utf8')).cards.bar));
+  assert.equal(run(['check'], dir).json.ok, true);
+});
+
 test('package.json and CI run the same browser trace and UI suites', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const wf = fs.readFileSync(path.join(root, '.github/workflows/readme-runtime.yml'), 'utf8');
