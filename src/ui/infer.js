@@ -150,6 +150,37 @@ function because(why) {
   return 'it changes in a way that is not affine';
 }
 
+// The same reasons, short, for listing what each view changes (UI_TOO_MANY_VARIANTS).
+function changeText(why) {
+  if (why === 'structure') return 'elements appear, disappear or change';
+  if (why === 'text') return 'a text changes form';
+  if (why === 'number') return 'a number';
+  if (why === 'nonaffine') return 'a number changes non-linearly';
+  if (why === 'svg-text') return 'a number in SVG text';
+  if (why === 'unit-zero') return 'a 0 written without its unit';
+  if (why?.startsWith('svg-attr:')) return `the SVG attribute ${why.slice(9)}`;
+  if (why?.startsWith('attr:')) return `its ${why.slice(5)}`;
+  return String(why);
+}
+
+// The element at path p, CSS-like (div > div[data-part="hi"] > i.d), for messages.
+function describeElement(tree, p) {
+  const parts = [];
+  for (let k = 1; k <= p.length; k++) {
+    const n = nodeAt(tree, p.slice(0, k));
+    if (n?.type !== 'el') { parts.push('#text'); continue; }
+    const attr = (name) => n.attrs.find(([a]) => a === name)?.[1];
+    let s = n.tag.toLowerCase();
+    if (attr('id')) s += `#${attr('id')}`;
+    for (const c of (attr('class') ?? '').split(/\s+/).filter(Boolean).slice(0, 2)) s += `.${c}`;
+    const data = n.attrs.find(([a]) => a.startsWith('data-'));
+    if (data) s += `[${data[0]}="${String(data[1]).slice(0, 24)}"]`;
+    parts.push(s);
+  }
+  const text = parts.join(' > ');
+  return !parts.length ? 'the root' : text.length > 160 ? `... > ${parts.slice(-3).join(' > ')}` : text;
+}
+
 const siteKey = (s) => `${pathKey(s.path)}|${s.where}|${s.index}`;
 
 function render(bundle, props, cache, classes) {
@@ -211,6 +242,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   const lift = (p) => { for (let k = 0; k < p.length; k++) if (whole(nodeAt(R0, p.slice(0, k + 1)))) return p.slice(0, k + 1); return p; };
   const numeric = new Map(); // view -> Map(siteKey -> { site, points })
   const regions = new Map(); // view -> [paths]
+  const changes = new Map(); // view -> [{ path, why: [reasons] }] (its regions, for messages)
   const ignored = [];
   for (const v of views) {
     const sites = new Map();
@@ -244,7 +276,10 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
         structs.push(...d.struct, ...d.num);
         ignored.push(...d.ignored.map((s) => ({ ...s, view: v.name })));
       }
-      regions.set(v.name, minimalRegions(structs.map((s) => lift(s.path))));
+      const lifted = structs.map((s) => ({ path: lift(s.path), why: s.why ?? 'number' }));
+      const own = minimalRegions(lifted.map((s) => s.path));
+      regions.set(v.name, own);
+      changes.set(v.name, own.map((p) => ({ path: p, why: [...new Set(lifted.filter((s) => isPrefix(p, s.path)).map((s) => s.why))] })));
     }
     numeric.set(v.name, sites);
   }
@@ -260,15 +295,42 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
   for (const v of discrete) { const r = find(v); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(v); }
   const range = Object.fromEntries(views.map((v) => [v.name, v.range]));
   const size = (v) => range[v].hi - range[v].lo + 1;
-  const combosOf = (names) => {
+  // the values the verified run shows (a range can be wider: it covers every state)
+  const runRange = (v) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const s of samples) if (Number.isFinite(s[v])) { lo = Math.min(lo, s[v]); hi = Math.max(hi, s[v]); }
+    return lo <= hi ? { lo, hi } : null;
+  };
+  // Where the variants of element p would multiply and why: the element, each view's values
+  // (and the run's), and what each view changes there (joined: views that bindVariants added
+  // because they change something inside the variants).
+  const tooManyVariants = (names, p, joined, total) => {
+    const values = {};
+    const changed = {};
+    const facts = names.map((v) => {
+      const r = range[v], run = runRange(v);
+      values[v] = { lo: r.lo, hi: r.hi, count: size(v), ...(run ? { run } : {}) };
+      const j = joined.find((x) => x.view === v);
+      const own = j ? [{ path: p, why: [j.why], inside: true }]
+        : (changes.get(v) ?? []).filter((c) => isPrefix(p, c.path) || isPrefix(c.path, p));
+      changed[v] = own.map((c) => ({ path: pathKey(c.path), why: c.why, ...(c.inside ? { inside: true } : {}) }));
+      const shown = run && (run.lo > r.lo || run.hi < r.hi) ? `; the run shows ${run.lo}..${run.hi}` : '';
+      const where = own.map((c) => `${c.inside ? 'inside the variants of' : 'changes'} ${pathKey(c.path) || 'the root'} (${c.why.map(changeText).join(', ')})`).join(', ');
+      return `${v}: ${size(v)} values (${r.lo}..${r.hi}${shown}), ${where}`;
+    });
+    const at = pathKey(p) || 'root';
+    const element = describeElement(R0, p);
+    return new UiError('UI_TOO_MANY_VARIANTS', `views ${names.join(', ')} change element ${at} (${element}) or elements inside it, so every combination of their values is a variant: ${names.map(size).join(' x ')} = ${total}, more than ${MAX_COMBINATIONS}. ${facts.join('; ')}. Give each part that changes on its own a sibling element of its own, or narrow the views' ranges in their Wasm functions (a range covers every state, not only the run's).`,
+      { views: names, path: at, element, combinations: total, limit: MAX_COMBINATIONS, values, changes: changed });
+  };
+  const combosOf = (names, p = [], joined = []) => {
+    const total = names.reduce((n, v) => n * size(v), 1);
+    if (total > MAX_COMBINATIONS) throw tooManyVariants(names, p, joined, total);
     let combos = [{}];
     for (const v of names) {
       const next = [];
       for (const c of combos) for (let k = range[v].lo; k <= range[v].hi; k++) next.push({ ...c, [v]: k });
       combos = next;
-      if (combos.length > MAX_COMBINATIONS) {
-        throw new UiError('UI_TOO_MANY_VARIANTS', `views ${names.join(', ')} change the same element and together take more than ${MAX_COMBINATIONS} combinations; narrow their ranges or let them affect different elements`, { views: names });
-      }
     }
     return combos;
   };
@@ -322,8 +384,9 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
       const sw = { views: members.filter((v) => regions.get(v).some((q) => isPrefix(q, p) || isPrefix(p, q))), path: p };
       // whether the region lies inside inline SVG (only the <svg> element itself can, after lifting)
       sw.svg = p.some((_, k) => k < p.length - 1 && isSvg(nodeAt(R0, p.slice(0, k + 1))));
+      sw.joined = [];
       for (;;) {
-        sw.variants = combosOf(sw.views).map((combo) => {
+        sw.variants = combosOf(sw.views, p, sw.joined).map((combo) => {
           const props = { ...base, ...combo };
           const node = regionOf(props, p);
           if (!node) throw new UiError('UI_NONLINEAR', `element ${pathKey(p)} does not exist for view values ${JSON.stringify(combo)}: the views ${sw.views.join(', ')} change the structure around it; let one view decide whether the whole block is shown`, { views: sw.views, path: p });
@@ -335,6 +398,7 @@ export function inferTemplate(bundle, views, { base, samples = [], cssAttrs = ne
           throw new UiError('UI_NONLINEAR', `view "${more.view}" changes element ${pathKey(p)} when ${sw.views.join(', ')} take other values (${because(more.why)}), and "${more.view}" can take ${size(more.view)} values (more than ${MAX_DISCRETE}). Make that part depend on "${more.view}" linearly in every case (e.g. keep the element and hide it with a style), or narrow "${more.view}" in its Wasm view function.`, { view: more.view, path: p, why: more.why });
         }
         sw.views = [...sw.views, more.view];
+        sw.joined.push(more);
       }
       switches.push(sw);
     }

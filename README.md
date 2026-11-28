@@ -258,7 +258,7 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 | `haltExport` | 停止判定に使う export 関数（`(i32) -> i32`、非0で停止。複数の値では状態全体を受け取る）。これも CSS に変換されます | なし |
 | `stepMs` | 1ステップのミリ秒 | 150 |
 | `loops` | 再生の回数。`"auto"` はページを開いてから約1分ぶん、`"infinite"` は止まらない。終わると最後の状態で止まる | `"auto"` |
-| `interpolate` | UI カードのサブステップ連続補間。`true`（`"linear"`）、`"ease"` / `"ease-in"` / `"ease-out"` / `"ease-in-out"` / `"cubic-bezier(...)"`、または `{"easing", "views"}`（対象 view を限定） | `false` |
+| `interpolate` | UI カードのサブステップ連続補間。`true`（`"linear"`）、`"ease"` / `"ease-in"` / `"ease-out"` / `"ease-in-out"` / `"cubic-bezier(...)"`、または `{"easing", "views"}`（対象 view を限定）。1ステップで実行の範囲の半分以上動く view（折り返し・再出現）は、補間すると1ステップで画面を横切るため `UI_INTERPOLATE_JUMP` で警告します（`fix` はその view を除いた設定） | `false` |
 | `layout` | UI カードの寸法と、UI の収め方。`aspect`（`"auto"`、`"landscape"` 16:9、`"square"`、`"portrait"` 4:5、`"W:H"`）、`width`（SVG の幅、360〜1600 px）、`fit`（`"none"` 原寸、`"contain"` 縮小して全体を入れる・拡大はしない、`"cover"` 埋めて切り取る）。縮小は `foreignObject` の中の CSS で行います（WebKit は SVG 側の縮小を `foreignObject` の中身に効かせないため）。切れる・文字が小さい・余白が多いときは `LAYOUT_*` の警告が出ます。トレースカードは今は `"aspect": "auto"`（800×300）のみ。例: [`examples/mockcraft/readme-runtime.json`](examples/mockcraft/readme-runtime.json) の `mockcraft-landscape`・`-square`・`-portrait` | なし（今までと同じ寸法） |
 | `build.command` | `.wasm` を作るコマンド。言語非依存で、シェルでそのまま実行します | なし |
 | `build.inputs` | コマンドが読むソース（glob可）。これが変わったときだけ `command` を実行します | `build` があれば必須 |
@@ -371,7 +371,7 @@ CSSには桁あふれする整数型がなく、`calc()` は浮動小数点で�
 既存UIのカード（`ui`）の制約:
 
 - view値は ±999,999 以内です。
-- 表示の違いを値ごとの変種で表すviewは、64通り以内（組み合わせは512通り以内）にしてください。viewの値の範囲は、実行で現れる値ではなく、Wasmのコードからすべての状態について求めます（SVGの初期値を書き換えても正しく表示するため）。
+- 表示の違いを値ごとの変種で表すviewは、64通り以内（組み合わせは512通り以内）にしてください。同じ要素（またはその内側）を変えるviewどうしは値の数が掛け算になり、兄弟の要素に分ければ掛け算になりません。超えたときの `UI_TOO_MANY_VARIANTS` は、その要素の場所、各viewの値の数と値域（実行で現れる範囲も）、各viewが変える要素と理由を返します。viewの値の範囲は、実行で現れる値ではなく、Wasmのコードからすべての状態について求めます（SVGの初期値を書き換えても正しく表示するため）。
 - 要素が増減するときは、増減する子だけを変種にし、共通の親・前後の子は変種の外に残します。ただし、子や文字列そのものが表示を決める要素（`textarea`・`select`・`option`・表の行など）と SVG の中には変種の包み要素を入れられないので、その要素ごと変種にします。変種の中で定義した `id` を外から参照している（`url(#id)`・`href="#id"`）部分も、変種の外には出しません。スタイルシートが子・兄弟の構造に依存するセレクタ（`> li`・`li + li`・`:empty`・`:has()`、Tailwind の `space-y-*` など）で変種の周りの要素を選んでいるとき、CSS の `url(#id)` で塗っているとき、マークアップに `<style>` があるときは、親を共有せず推定した位置で変種にします（`build --json` の `cards[].ui.sharedParents` に、使ったかどうかと理由が入ります）。同じ表示になる値どうしの共有は常に行います。ルート要素自体の属性や構造が変わると、UI全体が変種になります（`build` が `UI_WHOLE_VARIANTS` で警告します）。
 - スタイル: Tailwind 4 はREADME Runtime同梱のコンパイラで、Tailwind 3（`@tailwind base` など）はプロジェクト自身の tailwindcss 3・PostCSS・`tailwind.config` でコンパイルします（依存のインストールが必要）。
 - テキスト中の数値は整数の一次式に限ります。ゼロ埋め（`padStart`）や桁区切りのように形が変わる数値は、値ごとの変種にする必要があります。SVGの `<text>` 内の数値は、`<svg>` 要素ごとの変種になります（CSSカウンタがSVG内では使えないため）。

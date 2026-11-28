@@ -183,6 +183,28 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
       message: 'interpolate is enabled, but no view drives a continuous CSS style property (only discrete text numbers, integer-only style properties, or switched markup were found); sub-step animation was omitted so the card does not repaint between steps',
     });
   }
+  // An interpolated view that moves across more than half of its run's span in one step (a
+  // wrap-around, a respawn) slides across the UI within that step (t-rex-runner's ground and
+  // clouds): name it, and the setting without it.
+  const jumps = activeViews.map((v) => {
+    const xs = (verification.viewTrace ?? []).map((s) => s[v]);
+    let lo = Infinity, hi = -Infinity, by = 0, at = 0;
+    xs.forEach((x, k) => {
+      lo = Math.min(lo, x); hi = Math.max(hi, x);
+      if (k && Math.abs(x - xs[k - 1]) > by) { by = Math.abs(x - xs[k - 1]); at = k; }
+    });
+    return { view: v, by, at, lo, hi };
+  }).filter((j) => j.hi > j.lo && 2 * j.by > j.hi - j.lo);
+  if (jumps.length) {
+    const keep = activeViews.filter((v) => !jumps.some((j) => j.view === v));
+    const many = jumps.length > 1;
+    warnings.push({
+      code: 'UI_INTERPOLATE_JUMP',
+      message: `${jumps.map((j) => `view "${j.view}" jumps by ${j.by} from step ${j.at - 1} to ${j.at} (the run spans ${j.lo}..${j.hi})`).join('; ')}: interpolated, ${many ? 'they slide' : 'it slides'} that far within one step (a wrap-around or a respawn?). If ${many ? 'they' : 'it'} should not, leave ${many ? 'them' : 'it'} out of "interpolate.views"`,
+      views: jumps.map((j) => j.view),
+      fix: { interpolate: keep.length ? { easing: interpolate.easing, views: keep } : false },
+    });
+  }
   // Variants are wrapped in <rr-case> elements and the hidden copies stay in the document, so
   // child/sibling selectors (li + li, :nth-child, :last-child, space-y-*) can match differently
   // around switched elements. Not detected per element: say that the card needs a look.

@@ -99,6 +99,38 @@ test('compression retains the combination budget and refuses unsupported numeric
     (e) => e.code === 'UI_TOO_MANY_VARIANTS');
 });
 
+test('UI_TOO_MANY_VARIANTS names the element, each view\'s values and the run\'s, and what each view changes (t-rex-runner)', async (t) => {
+  // t-rex-runner (2026-11-28): the game-over flag and two score digits drew into one parent; the
+  // digits' ranges were -9..9 for some state although the run shows 0..9, and the error named
+  // only the views.
+  const src = (split) => `export default function Demo({ over, d0, d1 }) {
+    const digits = <><i className={'d' + d0} /><i className={'d' + d1} /></>;
+    return <div style={{ width: 200, height: 40 }}>${split
+    ? '<div data-part="over">{over ? <b>GAME OVER</b> : null}</div><div data-part="hi">{digits}</div>'
+    : '<div data-part="hi">{over ? <b>GAME OVER</b> : null}{digits}</div>'}</div>;
+  }`;
+  const bundle = await component(t, src(false));
+  const samples = Array.from({ length: 30 }, (_, k) => ({ over: k >= 25 ? 1 : 0, d0: k % 10, d1: Math.floor(k / 10) }));
+  const views = [view('over', 0, 1), view('d0', -9, 9), view('d1', -9, 9)];
+  let error;
+  assert.throws(() => inferTemplate(bundle, views, { base: samples[0], samples }), (e) => { error = e; return e.code === 'UI_TOO_MANY_VARIANTS'; });
+  const d = error.details;
+  assert.deepEqual([d.views, d.path, d.element, d.combinations, d.limit], [['over', 'd0', 'd1'], '0.0', 'div > div[data-part="hi"]', 722, 512]);
+  assert.deepEqual(d.values.d0, { lo: -9, hi: 9, count: 19, run: { lo: 0, hi: 9 } });
+  assert.deepEqual(d.values.over, { lo: 0, hi: 1, count: 2, run: { lo: 0, hi: 1 } });
+  assert.deepEqual(d.changes.over, [{ path: '0.0', why: ['structure'] }]);
+  assert.deepEqual(d.changes.d0, [{ path: '0.0.0', why: ['attr:class'] }]);
+  assert.match(error.message, /^views over, d0, d1 change element 0\.0 \(div > div\[data-part="hi"\]\) or elements inside it, .*2 x 19 x 19 = 722, more than 512\. /);
+  assert.match(error.message, /d0: 19 values \(-9\.\.9; the run shows 0\.\.9\), changes 0\.0\.0 \(its class\)/);
+  // either remedy the message gives works: digits bounded to what the run shows, or the flag in
+  // a sibling element of its own
+  const bounded = [view('over', 0, 1), view('d0', 0, 9), view('d1', 0, 9)];
+  assert.equal(inferTemplate(bundle, bounded, { base: samples[0], samples }).info.discrete[0].combinations, 200);
+  const apart = await component(t, src(true));
+  const { info } = inferTemplate(apart, views, { base: samples[0], samples });
+  assert.deepEqual(info.discrete.map((x) => [x.views, x.combinations]).sort(), [[['d0'], 19], [['d1'], 19], [['over'], 2]]);
+});
+
 test('a stylesheet that selects on direct children keeps variants where they were inferred; sizes are UTF-8 bytes', async (t) => {
   // shared parents would put a wrapper between <ul> and its <li>: .list > li and .list:empty
   // would stop matching. The card keeps the variants at the inferred region (the whole <ul>).

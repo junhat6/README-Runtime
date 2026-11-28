@@ -119,15 +119,17 @@ export async function verifyRun(wasmBytes, program, machine, { init = machine.in
   // 4. view functions: for every state the card shows, the CSS view values equal the real
   //    Wasm view exports under every model, without a range flag
   const viewSamples = [];
+  const viewTrace = []; // the view values of each step of the run, in order
   if (program.views?.length) {
     const abi = stateAbi(await instantiate(wasmBytes), program);
-    const seen = new Set();
+    const seen = new Map();
     const seenViews = new Set();
     for (const x of states.slice(0, lastValid + 1)) {
       const key = x.join(',');
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (seen.has(key)) { viewTrace.push(seen.get(key)); continue; }
       const want = Object.fromEntries(program.views.map((v) => [v.name, abi.read(v.export, x)]));
+      seen.set(key, want);
+      viewTrace.push(want);
       for (const [name, model] of Object.entries(MODELS)) {
         const env = evalDisplay(machine, x, model);
         if (env.get('rvf') !== 0) {
@@ -142,7 +144,7 @@ export async function verifyRun(wasmBytes, program, machine, { init = machine.in
       if (!seenViews.has(vKey)) { seenViews.add(vKey); viewSamples.push(want); }
     }
   }
-  return { trace, models, endAt, lastValid, viewSamples };
+  return { trace, models, endAt, lastValid, viewSamples, viewTrace };
 }
 
 // Verify sub-step interpolation (--rsn, --rnview_<v>, --rgo, --rlerp_<v>) across all browser

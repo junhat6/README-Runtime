@@ -367,3 +367,27 @@ test('review regressions: trapped untaken branch range, grid-area/columns/repeat
   assert.ok(!/\.rr-ui\s*\{[^}]*fade/.test(g.svg), 'body animation is stripped from .rr-ui');
 });
 
+
+test('an interpolated view that wraps around is named, with the setting that leaves it discrete (t-rex-runner)', async (t) => {
+  // t-rex-runner (2026-11-28): the ground and the clouds wrap from one edge to the other; with
+  // "interpolate": true they slid across the card within one step, so the card went without
+  // interpolation. Here rot = (angle + 15) rem 360 wraps from 345 to 0 at step 24.
+  const dir = makeDemoDir(t, MIXED_DEMO);
+  const opts = {
+    export: 'step', state: ['x', 'angle', 'on', 'hits'], init: { x: 0, angle: 0, on: 0, hits: 0 }, steps: 30, interpolate: true, cwd: dir,
+    ui: { entry: 'demo.jsx', views: { dx: 'view_dx', rot: 'view_rot', on: 'view_on', hits: 'view_hits' } },
+  };
+  const r = await generate(motionModule(), opts);
+  const w = r.ui.warnings?.find((x) => x.code === 'UI_INTERPOLATE_JUMP');
+  assert.ok(w, JSON.stringify(r.ui.warnings));
+  assert.deepEqual(w.views, ['rot']);
+  assert.match(w.message, /^view "rot" jumps by 345 from step 23 to 24 \(the run spans 0\.\.345\)/);
+  assert.deepEqual(w.fix, { interpolate: { easing: 'linear', views: ['dx'] } });
+  // the fix leaves rot discrete and dx interpolated, without the warning; a run that never
+  // wraps has none either
+  const fixed = await generate(motionModule(), { ...opts, ...w.fix });
+  assert.deepEqual(fixed.ui.interpolation.views, ['dx']);
+  assert.ok(!fixed.ui.warnings?.some((x) => x.code === 'UI_INTERPOLATE_JUMP'));
+  const short = await generate(motionModule(), { ...opts, steps: 20 });
+  assert.ok(!short.ui.warnings?.some((x) => x.code === 'UI_INTERPOLATE_JUMP'));
+});

@@ -64,15 +64,18 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    exists) needs a view with at most 64 values. Give the root element an inline width/height in px.
    Keep each part that changes on its own (an obstacle, the score, a sprite's pose) in its own
    element: views that change the same element, or one inside the other, are enumerated together,
-   so their numbers of values multiply (`UI_TOO_MANY_VARIANTS` above 512 combinations); in
-   sibling elements they do not. A digit view must stay 0..9 for every state: `x % 10` is -9..9
-   when `x` can be negative, `((x % 10) + 10) % 10` is not.
+   so their numbers of values multiply (`UI_TOO_MANY_VARIANTS` above 512 combinations; its
+   `details` give the element's `path` and `element`, each view's `values` with the `run`'s, and
+   what each view `changes`); in sibling elements they do not. A digit view must stay 0..9 for
+   every state: `x % 10` is -9..9 when `x` can be negative, `((x % 10) + 10) % 10` is not.
    Set `"interpolate": true` (or `"ease"`, `"cubic-bezier(...)"`, or `{"easing": "ease-in-out", "views": ["dx"]}`)
    on a UI card to smoothly interpolate continuous `style` bindings (`left`, `top`, `transform`, `width`,
    `opacity`, etc.) across each `stepMs` via a local `--rf` (`0..1`) animation on `.rr-ui`, while keeping
    `.C`/`.D` discrete once per `stepMs` and keeping text counters, `@container` switches, integer-only
    CSS properties (`z-index`, `grid-*`, `columns`, `repeat()`), and `halt`/`hold`/`trap` boundaries discrete
-   (`UI_INTERPOLATE_DISCRETE_ONLY` warns when a listed view has no continuous style bindings).
+   (`UI_INTERPOLATE_DISCRETE_ONLY` warns when a listed view has no continuous style bindings;
+   `UI_INTERPOLATE_JUMP` names a view that moves more than half its run's span in one step, a
+   wrap-around or a respawn that would slide across the card, and its `fix` leaves it discrete).
    The display selects, on every step, the state values the views read (`cards[].perf.selectedValues`,
    plus `nextSelectedValues` when interpolated; `PERF_WIDE_SELECTION` when it gets expensive).
    Build warnings (`cards[].ui.warnings`): `UI_WHOLE_VARIANTS` means the variants could not be
