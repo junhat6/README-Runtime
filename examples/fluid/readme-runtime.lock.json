@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "tool": "0.1.0",
+  "generator": "ecd557c2cb2c2bcaf8ac0a99549f7b10b3a61045e7198141841a4e4667c1d7e4",
+  "cards": {
+    "fluid": {
+      "wasm": "c257d18c9edd5c3e6477df556e7b5bee0fd043becf55604605894f0d476ac29a",
+      "out": "600dc4c6d501144b72819713bf4b709143fddb951c161917bffe804e475a774a",
+      "uiInputs": {
+        "demo.jsx": "3d2a46d6200ad3ecbe3f5941472bbc864950d2056e49d75105cd131be19696f9",
+        "style.css": "0ea4357928f080a20fdaa2d476d8be86698f2c6c495d97f73b8d2689bea74750"
+      },
+      "render": "30c5187eee0d35a61b42eb0da83ee431fc7d878aa39ad769b16a6921e6b1f145"
+    },
+    "fluid-square": {
+      "wasm": "c257d18c9edd5c3e6477df556e7b5bee0fd043becf55604605894f0d476ac29a",
+      "out": "6836a06fdc2b2551416816ff4fe1d833d933c226f59996e0dd6541eaa187973c",
+      "uiInputs": {
+        "demo.jsx": "3d2a46d6200ad3ecbe3f5941472bbc864950d2056e49d75105cd131be19696f9",
+        "style.css": "0ea4357928f080a20fdaa2d476d8be86698f2c6c495d97f73b8d2689bea74750"
+      },
+      "render": "9bc7f84aa1bebc2f717d5d3dd4885dd860f6680ad5f21a4b22c2e2e9e708b80e"
+    },
+    "fluid-portrait": {
+      "wasm": "c257d18c9edd5c3e6477df556e7b5bee0fd043becf55604605894f0d476ac29a",
+      "out": "446fcd3dbb82d8cf6a00422c32b99d20d2ac34251f14ceac526181297ab3c34e",
+      "uiInputs": {
+        "demo.jsx": "3d2a46d6200ad3ecbe3f5941472bbc864950d2056e49d75105cd131be19696f9",
+        "style.css": "0ea4357928f080a20fdaa2d476d8be86698f2c6c495d97f73b8d2689bea74750"
+      },
+      "render": "68bc8b67acccc434debb827e1c21473a7a0fdfbdfe3e3a878f2528bff01e1427"
+    }
+  }
+}

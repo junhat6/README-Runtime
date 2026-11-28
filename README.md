@@ -214,7 +214,8 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 ## ほかの例
 
 - [Rust の 16 ビット LFSR](examples/lfsr-rust/README.md): 言語を問わないこと（`build.command` を `rustc …` にするだけ）。
-- [mockcraft を複数の値の状態で](examples/mockcraft/state.ts): 先頭のカードと同じ動きを、ビットパッキングせずに export したグローバル5つで書いた例（離散: [カード](examples/mockcraft/readme-runtime/mockcraft-state.svg)、サブステップ補間つき: [カード](examples/mockcraft/readme-runtime/mockcraft-smooth.svg)。設定は [`examples/mockcraft/readme-runtime.json`](examples/mockcraft/readme-runtime.json) で、`readme-runtime build --config examples/mockcraft/readme-runtime.json` で作ります）。
+- [mockcraft を複数の値の状態で](examples/mockcraft/state.ts): 先頭のカードと同じ動きを、ビットパッキングせずに export したグローバル5つで書いた例（離散: [カード](examples/mockcraft/readme-runtime/mockcraft-state.svg)、サブステップ補間つき: [カード](examples/mockcraft/readme-runtime/mockcraft-smooth.svg)。`layout` で寸法を変えた例: [横長 16:9](examples/mockcraft/readme-runtime/mockcraft-landscape.svg)・[正方形](examples/mockcraft/readme-runtime/mockcraft-square.svg)・[縦長](examples/mockcraft/readme-runtime/mockcraft-portrait.svg)。設定は [`examples/mockcraft/readme-runtime.json`](examples/mockcraft/readme-runtime.json) で、`readme-runtime build --config examples/mockcraft/readme-runtime.json` で作ります）。
+- [流動的な HTML の UI](examples/fluid/demo.jsx): flexbox と % で組んだ UI（絶対座標なし）を、mockcraft の `logic.wasm` で動かし、`layout` で寸法を変えた例（[自動](examples/fluid/readme-runtime/fluid.svg)・[正方形](examples/fluid/readme-runtime/fluid-square.svg)・[縦長](examples/fluid/readme-runtime/fluid-portrait.svg)。設定は [`examples/fluid/readme-runtime.json`](examples/fluid/readme-runtime.json)）。
 - [air-drawing-board](examples/air-drawing/README.md): Canvas アプリの描画処理 `renderStroke()` を、ビルド時に SVG の path として再利用した例と、再利用できなかった部分の記録。
 
 <details>

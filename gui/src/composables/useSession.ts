@@ -129,7 +129,12 @@ export function useSession() {
   }
 
   function applyFix(fix: PerfWarning['fix']) {
-    if (selected.value) Object.assign(drafts[selected.value], fix);
+    if (!selected.value) return;
+    const d = drafts[selected.value];
+    // a layout fix changes one of its keys; the others stay as they are
+    const { layout, ...rest } = fix;
+    Object.assign(d, rest);
+    if (layout) d.layout = { ...(d.layout ?? {}), ...layout };
   }
 
   function resetDraft() {

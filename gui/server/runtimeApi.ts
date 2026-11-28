@@ -18,7 +18,7 @@ import type { BuildCardResult, Capabilities, CardConfig, CardSettings, CliError,
 
 type Next = (err?: unknown) => void;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Runtime = { generate: any; project: any; errors: any; perf: any; version: any; css: any; machine: any };
+type Runtime = { generate: any; project: any; errors: any; perf: any; version: any; css: any; machine: any; uiCard: any };
 
 const MAX_BODY = 64 * 1024;
 const MAX_PREVIEWS = 24;
@@ -35,8 +35,8 @@ export function createRuntimeApi({ root }: ApiOptions) {
   // the runtime is loaded on first use, from the repository itself (not bundled into the config)
   const load = () => (runtime ??= (async () => {
     const at = (p: string) => import(/* @vite-ignore */ pathToFileURL(path.join(root, 'src', p)).href);
-    const [generate, project, errors, perf, version, css, machine] = await Promise.all([at('generate.js'), at('project.js'), at('errors.js'), at('perf.js'), at('version.js'), at('compiler/css.js'), at('runtime/machine.js')]);
-    return { generate, project, errors, perf, version, css, machine };
+    const [generate, project, errors, perf, version, css, machine, uiCard] = await Promise.all([at('generate.js'), at('project.js'), at('errors.js'), at('perf.js'), at('version.js'), at('compiler/css.js'), at('runtime/machine.js'), at('render/ui-card.js')]);
+    return { generate, project, errors, perf, version, css, machine, uiCard };
   })().catch((e) => { runtime = null; throw e; }));
 
   // Generation is CPU-bound; one at a time keeps the machine responsive and the order clear.
@@ -85,7 +85,10 @@ export function createRuntimeApi({ root }: ApiOptions) {
     const cfg = rt.project.loadConfig(configPath);
     const card = cfg.cards.find((c: { name: string }) => c.name === name);
     if (!card) throw coded('CONFIG_INVALID', `no card named "${name}"`);
-    return { rt, card, options: { ...card.options, title: s.title, init: s.init, altInits: s.altInits, steps: s.steps, stepMs: s.stepMs, hold: s.hold, loops: s.loops } };
+    const options = { ...card.options, title: s.title, init: s.init, altInits: s.altInits, steps: s.steps, stepMs: s.stepMs, hold: s.hold, loops: s.loops };
+    // "layout" as edited; null: none (the card's size as it always was)
+    if (s.layout) options.layout = s.layout; else delete options.layout;
+    return { rt, card, options };
   }
 
   /**
@@ -105,6 +108,12 @@ export function createRuntimeApi({ root }: ApiOptions) {
           hold: { min: 0, max: 1000 },
           altInits: { min: -state, max: state, maxItems: rt.generate.MAX_ALT_INITS as number },
           loops: { count: { min: 1, max: 1000 } },
+          layout: {
+            aspects: [{ key: 'auto', ratio: null }, ...Object.entries(rt.uiCard.ASPECTS as Record<string, [number, number]>).map(([key, ratio]) => ({ key, ratio }))],
+            width: { min: rt.uiCard.LAYOUT_LIMITS.minWidth as number, max: rt.uiCard.LAYOUT_LIMITS.maxWidth as number },
+            fits: ['none', 'contain', 'cover'],
+            traceAspects: ['auto'],
+          },
         },
         defaults: { steps: d.steps, stepMs: d.stepMs, hold: d.hold, loops: d.loops, altInits: [...d.altInits] },
         source: 'runtime',
@@ -158,8 +167,9 @@ export function createRuntimeApi({ root }: ApiOptions) {
       steps: r.verification.endAt,
       end,
       ui: r.ui,
+      layout: r.layout,
       perf: r.perf.report,
-      ...(r.perf.warnings.length ? { warnings: r.perf.warnings } : {}),
+      ...(r.perf.warnings.length || r.layout?.warnings.length ? { warnings: [...r.perf.warnings, ...(r.layout?.warnings ?? [])] } : {}),
       embed: embedFor(card as unknown as CardConfig, s.altInits),
     };
     return { ok: true, generation: id, svgUrl: `/api/preview/${id}.svg`, svgAltInits: s.altInits, card: result, reflectsSettings: true };
@@ -283,12 +293,21 @@ function parseRequest(body: unknown): { name: string; settings: CardSettings } {
   const b = body as { name?: unknown; settings?: Record<string, unknown> };
   if (typeof b?.name !== 'string' || !b.settings || typeof b.settings !== 'object') throw coded('OPTION_INVALID', 'expected { name, settings }', 400);
   const s = b.settings;
-  const keys = ['title', 'init', 'altInits', 'steps', 'stepMs', 'hold', 'loops'];
+  const keys = ['title', 'init', 'altInits', 'steps', 'stepMs', 'hold', 'loops', 'layout'];
   for (const k of Object.keys(s)) if (!keys.includes(k)) throw coded('OPTION_INVALID', `unknown setting "${k}"`, 400);
   if (typeof s.title !== 'string') throw coded('OPTION_INVALID', '"title" must be a string', 400);
   for (const k of ['init', 'steps', 'stepMs', 'hold']) if (typeof s[k] !== 'number') throw coded('OPTION_INVALID', `"${k}" must be a number`, 400);
   if (!Array.isArray(s.altInits) || !s.altInits.every((x) => typeof x === 'number')) throw coded('OPTION_INVALID', '"altInits" must be a list of numbers', 400);
   if (!(s.loops === 'auto' || s.loops === 'infinite' || typeof s.loops === 'number')) throw coded('OPTION_INVALID', '"loops" must be "auto", "infinite" or a number', 400);
+  if (s.layout === undefined) s.layout = null;
+  if (s.layout !== null) {
+    const l = s.layout as Record<string, unknown>;
+    if (typeof l !== 'object' || Array.isArray(l)) throw coded('OPTION_INVALID', '"layout" must be an object or null', 400);
+    for (const k of Object.keys(l)) if (!['aspect', 'width', 'fit'].includes(k)) throw coded('OPTION_INVALID', `unknown setting "layout.${k}"`, 400);
+    if (l.aspect !== undefined && typeof l.aspect !== 'string') throw coded('OPTION_INVALID', '"layout.aspect" must be a string', 400);
+    if (l.width !== undefined && typeof l.width !== 'number') throw coded('OPTION_INVALID', '"layout.width" must be a number', 400);
+    if (l.fit !== undefined && typeof l.fit !== 'string') throw coded('OPTION_INVALID', '"layout.fit" must be a string', 400);
+  }
   return { name: b.name, settings: s as unknown as CardSettings };
 }
 

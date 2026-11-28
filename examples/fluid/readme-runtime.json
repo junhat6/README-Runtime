@@ -1,0 +1,51 @@
+{
+  "cards": [
+    {
+      "name": "fluid",
+      "title": "fluid HTML UI · auto",
+      "wasm": "../mockcraft/logic.wasm",
+      "export": "step",
+      "init": 1536,
+      "steps": 160,
+      "stepMs": 150,
+      "ui": {
+        "entry": "demo.jsx",
+        "css": ["style.css"],
+        "views": { "dx": "view_dx", "dy": "view_dy", "on": "view_on", "hits": "view_hits" },
+        "credit": "flexbox layout, state from mockcraft"
+      }
+    },
+    {
+      "name": "fluid-square",
+      "title": "fluid HTML UI · square",
+      "wasm": "../mockcraft/logic.wasm",
+      "export": "step",
+      "init": 1536,
+      "steps": 160,
+      "stepMs": 150,
+      "layout": { "aspect": "square", "width": 480 },
+      "ui": {
+        "entry": "demo.jsx",
+        "css": ["style.css"],
+        "views": { "dx": "view_dx", "dy": "view_dy", "on": "view_on", "hits": "view_hits" },
+        "credit": "flexbox layout, state from mockcraft"
+      }
+    },
+    {
+      "name": "fluid-portrait",
+      "title": "fluid HTML UI · portrait",
+      "wasm": "../mockcraft/logic.wasm",
+      "export": "step",
+      "init": 1536,
+      "steps": 160,
+      "stepMs": 150,
+      "layout": { "aspect": "portrait", "width": 400 },
+      "ui": {
+        "entry": "demo.jsx",
+        "css": ["style.css"],
+        "views": { "dx": "view_dx", "dy": "view_dy", "on": "view_on", "hits": "view_hits" },
+        "credit": "flexbox layout, state from mockcraft"
+      }
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { parseIntList } from '../api/fields';
+import { isRatio, parseIntList } from '../api/fields';
+import { ASPECT_LABELS, FIT_LABELS } from '../api/labels';
 import { useSessionContext } from '../composables/useSession';
-import type { CardSettings } from '../api/types';
+import type { CardLayout, CardSettings, Fit } from '../api/types';
 
 const s = useSessionContext();
 
@@ -27,6 +28,30 @@ const loopCount = computed({
   get: () => (typeof s.draft?.loops === 'number' ? s.draft.loops : 3),
   set: (v: number) => { if (s.draft) s.draft.loops = v; },
 });
+
+// "layout" (#11): an unset key is left out, so a card whose layout is all defaults has none
+function setLayout(key: keyof CardLayout, value: CardLayout[keyof CardLayout] | undefined) {
+  if (!s.draft) return;
+  const next: CardLayout = { ...(s.draft.layout ?? {}) };
+  if (value === undefined || value === '') delete next[key]; else (next as Record<string, unknown>)[key] = value;
+  s.draft.layout = Object.keys(next).length ? next : null;
+}
+const presetAspects = computed(() => s.limits.layout.aspects.map((a) => a.key));
+const aspectChoice = computed({
+  get: () => { const a = s.draft?.layout?.aspect ?? 'auto'; return presetAspects.value.includes(a) ? a : 'custom'; },
+  set: (v: string) => setLayout('aspect', v === 'auto' ? undefined : v === 'custom' ? (s.draft?.layout?.aspect && !presetAspects.value.includes(s.draft.layout.aspect) ? s.draft.layout.aspect : '3:2') : v),
+});
+const customAspect = computed({
+  get: () => s.draft?.layout?.aspect ?? '',
+  set: (v: string) => setLayout('aspect', v.trim()),
+});
+const layoutWidth = computed({
+  get: () => s.draft?.layout?.width ?? '',
+  set: (v: number | string) => setLayout('width', v === '' || v === null ? undefined : Number(v)),
+});
+// the fit the runtime uses when none is set: "none" for "auto", "contain" otherwise
+const fitShown = computed<Fit>(() => s.draft?.layout?.fit ?? ((s.draft?.layout?.aspect ?? 'auto') === 'auto' ? 'none' : 'contain'));
+const ratioOk = computed(() => isRatio(customAspect.value));
 
 const c = computed(() => s.card?.config);
 // a field that differs from the saved settings gets a marker
@@ -75,6 +100,36 @@ const changed = (k: keyof CardSettings) => !!s.draft && !!savedSettings.value &&
         <span v-if="s.errors.loops" class="error">{{ s.errors.loops }}</span>
         <span class="help">自動は約1分で止まり、その後は CPU を使いません。ページの最初に見えるカードは無限が向いています。</span>
       </fieldset>
+    </div>
+
+    <div v-if="c.ui" class="group">
+      <p class="label group-title">寸法<small>#11</small></p>
+      <label class="field" :class="{ invalid: s.errors.layout, changed: changed('layout') }">
+        <span class="label">縦横比</span>
+        <select v-model="aspectChoice">
+          <option v-for="a in s.limits.layout.aspects" :key="a.key" :value="a.key">{{ ASPECT_LABELS[a.key] ?? a.key }}</option>
+          <option value="custom">指定（W:H）</option>
+        </select>
+        <input v-if="aspectChoice === 'custom'" v-model.lazy="customAspect" type="text" placeholder="例: 3:2" :class="{ bad: !ratioOk }" aria-label="縦横比 W:H" />
+        <span class="help">SVG そのものの形です。README では、この形のまま表示幅に合わせて縮みます。</span>
+      </label>
+      <label class="field">
+        <span class="label">幅<small>px（空欄で自動）</small></span>
+        <input v-model.lazy="layoutWidth" type="number" :min="s.limits.layout.width.min" :max="s.limits.layout.width.max" step="1" placeholder="自動" />
+        <span class="help">SVG の幅です（{{ s.limits.layout.width.min }}〜{{ s.limits.layout.width.max }}）。中央の表示倍率と違い、カードを作り直します。</span>
+      </label>
+      <fieldset class="field">
+        <legend class="label">UI の収め方</legend>
+        <div class="seg" role="radiogroup">
+          <label v-for="f in s.limits.layout.fits" :key="f" :class="{ on: fitShown === f }"><input type="radio" :value="f" :checked="fitShown === f" @change="setLayout('fit', f)" />{{ FIT_LABELS[f] ?? f }}</label>
+        </div>
+        <span class="help">原寸: 縮めずに置き、はみ出た分は切れます。全体を入れる: 縮めて全体を見せます（拡大はしません）。埋める: 隙間なく埋め、はみ出た分は切れます。</span>
+      </fieldset>
+      <span v-if="s.errors.layout" class="error">{{ s.errors.layout }}</span>
+    </div>
+    <div v-else class="group">
+      <p class="label group-title">寸法<small>#11</small></p>
+      <p class="note">トレースカードは今は 800×300 だけです（正方形・縦長は今後）。</p>
     </div>
 
     <div v-if="unavailable.length" class="group upcoming">
@@ -132,6 +187,10 @@ const changed = (k: keyof CardSettings) => !!s.draft && !!savedSettings.value &&
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 .count { margin-top: 2px; }
+.group-title { padding-top: 10px; }
+.note { margin: 0; font-size: 11px; color: var(--faint); }
+select { width: 100%; }
+input.bad { border-color: var(--danger); }
 .upcoming { padding-top: 12px; }
 .upcoming ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .upcoming li { display: flex; flex-direction: column; padding: 6px 8px; border: 1px dashed var(--border); border-radius: var(--radius); opacity: 0.7; cursor: not-allowed; }

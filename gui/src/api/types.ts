@@ -9,6 +9,19 @@
 /** `loops` in readme-runtime.json: "auto" ≈ one minute from page load, "infinite", or a count 1..1000. */
 export type Loops = 'auto' | 'infinite' | number;
 
+/** "layout.fit": how the UI's design box sits in the card's UI region (#11). */
+export type Fit = 'none' | 'contain' | 'cover';
+
+/**
+ * "layout" of a UI card (#11): the card's size and how the UI fits in it. Absent: the card keeps
+ * the size it always had. aspect: "auto", "landscape" (16:9), "square", "portrait" (4:5) or "W:H".
+ */
+export interface CardLayout {
+  aspect?: string;
+  width?: number;
+  fit?: Fit;
+}
+
 /** `cards[]` of readme-runtime.json. Keys the GUI does not edit are kept as they are. */
 export interface CardConfig {
   name: string;
@@ -20,6 +33,7 @@ export interface CardConfig {
   stepMs?: number;
   hold?: number;
   loops?: Loops;
+  layout?: CardLayout;
   bits?: number;
   halt?: number;
   haltExport?: string;
@@ -65,11 +79,27 @@ export interface PerfReport {
   gzipBytes: number;
 }
 
-/** `cards[].warnings[]`: PERF_* codes, each with a `fix` to merge into the card. */
+/** `cards[].warnings[]`: PERF_* and LAYOUT_* codes, each with a `fix` to merge into the card (a layout fix merges into "layout"). */
 export interface PerfWarning {
   code: string;
   message: string;
-  fix: Partial<Pick<CardConfig, 'stepMs' | 'loops' | 'steps'>>;
+  fix: Partial<Pick<CardConfig, 'stepMs' | 'loops' | 'steps' | 'layout'>>;
+}
+
+/** `cards[].layout` of a UI card that was generated: its size and where the UI sits (#11). */
+export interface LayoutResult {
+  width: number;
+  height: number;
+  aspect: string;
+  fit: Fit;
+  /** 1 = the design size; below 0.75 the text gets small (LAYOUT_SMALL_TEXT). */
+  scale: number;
+  design: { width: number; height: number };
+  region: { x: number; y: number; w: number; h: number };
+  uiBox: { x: number; y: number; w: number; h: number };
+  /** The share of the UI's width and height cut off by the region (0 = nothing). */
+  clipped: { x: number; y: number };
+  warnings: PerfWarning[];
 }
 
 /** `cards[]` of `build --json`. A cached card has no `steps` / `end` / `ui`. */
@@ -83,6 +113,7 @@ export interface BuildCardResult {
   steps?: number;
   end?: RunEnd;
   ui?: { warnings?: { code: string; message: string }[]; [key: string]: unknown } | null;
+  layout?: LayoutResult | null;
   perf: PerfReport;
   warnings?: PerfWarning[];
   embed: string[];
@@ -127,6 +158,8 @@ export interface CardSettings {
   stepMs: number;
   hold: number;
   loops: Loops;
+  /** UI cards only; null: no "layout" in the card (the size it always had). */
+  layout: CardLayout | null;
 }
 
 export interface CardSummary {
@@ -158,6 +191,8 @@ export interface Capabilities {
       hold: IntRange;
       altInits: IntRange & { maxItems: number };
       loops: { count: IntRange };
+      /** "layout" (#11): named aspects with their ratio, the card width, the fit modes; trace cards take "auto" only. */
+      layout: { aspects: { key: string; ratio: [number, number] | null }[]; width: IntRange; fits: Fit[]; traceAspects: string[] };
     };
     defaults: { steps: number; stepMs: number; hold: number; loops: Loops; altInits: number[] };
     /** "runtime": read from the runtime's exported constants (and its option checks); "gui": the GUI's own table. */

@@ -34,7 +34,15 @@ export const CODE_LABELS: Record<string, string> = {
   PERF_ENDLESS: '再生が止まりません（無限ループ）',
   PERF_LONG_RUN: 'ステップ数が多く、初回表示とファイルサイズが増えます',
   PERF_LARGE_DISPLAY: '表示部分の要素が多く、毎ステップの描き直しが重くなります',
+  LAYOUT_CLIPPED: 'UI の一部が切り取られます',
+  LAYOUT_SMALL_TEXT: 'UI が縮小され、文字が小さくなります',
+  LAYOUT_EMPTY: 'UI の周りに余白が多く残ります',
+  LAYOUT_UNSUPPORTED: 'このバージョンでは使えない寸法の指定です',
+  LAYOUT_TOO_SMALL: 'カードが低すぎて UI を置けません',
 };
+
+export const FIT_LABELS: Record<string, string> = { none: '原寸', contain: '全体を入れる', cover: '埋める' };
+export const ASPECT_LABELS: Record<string, string> = { auto: '自動（UI の高さに合わせる）', landscape: '横長 16:9', square: '正方形 1:1', portrait: '縦長 4:5' };
 
 export const labelFor = (code: string) => CODE_LABELS[code] ?? code;
 
@@ -49,4 +57,5 @@ export const FIX_LABELS: Record<string, (v: unknown) => string> = {
   stepMs: (v) => `1ステップの時間を ${v} ms にする`,
   loops: (v) => (v === 'auto' ? 'ループを「自動（約1分）」にする' : `ループを ${v} にする`),
   steps: (v) => `ステップ数を ${v} にする`,
+  layout: (v) => Object.entries(v as Record<string, unknown>).map(([k, x]) => (k === 'fit' ? `収め方を「${FIT_LABELS[x as string] ?? x}」にする` : k === 'width' ? `幅を ${x} px にする` : k === 'aspect' ? `縦横比を「${ASPECT_LABELS[x as string] ?? x}」にする` : `${k}: ${JSON.stringify(x)}`)).join('、'),
 };

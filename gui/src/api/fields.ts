@@ -2,7 +2,7 @@
 // (Capabilities.settings); the table below is the fallback when none is connected (the mock),
 // with the values of src/generate.js at d11668f. The runtime stays the authority: these checks
 // only catch mistakes before a preview is requested.
-import type { Capabilities, CardConfig, CardSettings, Loops } from './types';
+import type { Capabilities, CardConfig, CardLayout, CardSettings, Fit, Loops } from './types';
 
 export type Limits = Capabilities['settings']['limits'];
 export type Defaults = Capabilities['settings']['defaults'];
@@ -16,6 +16,13 @@ export const FALLBACK_SETTINGS: Capabilities['settings'] = {
     hold: { min: 0, max: 1000 },
     altInits: { min: -STATE_LIMIT, max: STATE_LIMIT, maxItems: 16 },
     loops: { count: { min: 1, max: 1000 } },
+    // src/render/ui-card.js ASPECTS and LAYOUT_LIMITS
+    layout: {
+      aspects: [{ key: 'auto', ratio: null }, { key: 'landscape', ratio: [16, 9] }, { key: 'square', ratio: [1, 1] }, { key: 'portrait', ratio: [4, 5] }],
+      width: { min: 360, max: 1600 },
+      fits: ['none', 'contain', 'cover'],
+      traceAspects: ['auto'],
+    },
   },
   defaults: { steps: 120, stepMs: 150, hold: 12, loops: 'auto' as Loops, altInits: [] },
   source: 'gui',
@@ -47,6 +54,22 @@ const isInt = (v: unknown, lo: number, hi: number): v is number => Number.isInte
 
 export type FieldErrors = Partial<Record<keyof CardSettings, string>>;
 
+/** "W:H" with whole numbers 1..999, between 1:4 and 4:1 (as src/generate.js checks). */
+export const isRatio = (a: string) => {
+  const m = /^([1-9]\d{0,2}):([1-9]\d{0,2})$/.exec(a);
+  return !!m && Number(m[1]) / Number(m[2]) <= 4 && Number(m[2]) / Number(m[1]) <= 4;
+};
+
+/** What the layout fields of a UI card may hold; the runtime checks again when it generates. */
+function layoutError(x: CardLayout, l: Limits): string | undefined {
+  const aspect = x.aspect ?? 'auto';
+  if (!l.layout.aspects.some((a) => a.key === aspect) && !isRatio(aspect)) return '縦横比は一覧から選ぶか、「3:2」のように 1:4〜4:1 で指定してください';
+  if (x.width !== undefined && !isInt(x.width, l.layout.width.min, l.layout.width.max)) return `幅は ${n(l.layout.width.min)}〜${n(l.layout.width.max)} の整数で指定してください`;
+  if (x.fit !== undefined && !l.layout.fits.includes(x.fit as Fit)) return '収め方を選んでください';
+  if (aspect === 'auto' && x.fit === 'cover') return '「埋める」は、縦横比を決めたときだけ使えます';
+  return undefined;
+}
+
 export function validate(s: CardSettings, l: Limits = FALLBACK_SETTINGS.limits): FieldErrors {
   const e: FieldErrors = {};
   for (const f of intFields(l)) {
@@ -58,6 +81,7 @@ export function validate(s: CardSettings, l: Limits = FALLBACK_SETTINGS.limits):
   if (s.altInits.length > a.maxItems) e.altInits = `${a.maxItems}個までです`;
   else if (!s.altInits.every((x) => isInt(x, a.min, a.max))) e.altInits = `${n(a.min)}〜${n(a.max)} の整数で指定してください`;
   else if (new Set([s.init, ...s.altInits]).size !== s.altInits.length + 1) e.altInits = '初期値と同じ値や、重複した値は使えません';
+  if (s.layout) { const le = layoutError(s.layout, l); if (le) e.layout = le; }
   return e;
 }
 
@@ -70,6 +94,7 @@ export function settingsFromConfig(c: CardConfig, d: Defaults = FALLBACK_SETTING
     stepMs: c.stepMs ?? d.stepMs,
     hold: c.hold ?? d.hold,
     loops: c.loops ?? d.loops,
+    layout: c.layout ? { ...c.layout } : null,
   };
 }
 
@@ -89,6 +114,11 @@ export function toConfigCard(original: CardConfig, s: CardSettings, d: Defaults 
   put('stepMs', s.stepMs, d.stepMs);
   put('hold', s.hold, d.hold);
   put('loops', s.loops, d.loops);
+  // "layout": written as edited (key order kept, so an unchanged layout stays byte-for-byte);
+  // no layout, or one with nothing set, removes the key
+  const layout = s.layout ? Object.fromEntries(Object.entries(s.layout).filter(([, v]) => v !== undefined && v !== null && v !== '')) : null;
+  if (layout && Object.keys(layout).length) next.layout = layout as CardLayout;
+  else delete next.layout;
   return next;
 }
 

@@ -15,7 +15,7 @@ export const FEATURES: Capabilities['features'] = [
   { key: 'design', label: 'デザイン設定（配色・枠・余白）', available: false, issue: 1, reason: '設定キーがまだありません' },
   { key: 'interpolation', label: '滑らかな補間', available: false, issue: 4, reason: '方式を検証中です' },
   { key: 'multiState', label: '複数の状態', available: false, issue: 6, reason: '状態の型（ABI）を検討中です' },
-  { key: 'layout', label: 'カードの寸法・縦横比', available: false, issue: 11, reason: '設定の形が決まっていません' },
+  { key: 'layout', label: 'カードの寸法・縦横比', available: true, issue: 11 },
   { key: 'binding', label: '明示的なバインディング', available: false, issue: 12, reason: '設計中です' },
 ];
 

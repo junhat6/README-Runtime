@@ -157,7 +157,8 @@ onBeforeUnmount(() => mq.removeEventListener('change', onChange));
 .toggle[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .page { max-width: 100%; padding: 24px; border-radius: 8px; box-shadow: 0 0 0 1px var(--border-strong), 0 12px 40px rgba(0, 0, 0, 0.45); }
 .page img { display: block; height: auto; }
-.page img.fit { width: 100%; }
+/* as GitHub shows an image in a README: never wider than the page, never wider than its own size */
+.page img.fit { max-width: 100%; height: auto; }
 .busy { position: absolute; top: 12px; right: 14px; font-size: 11px; color: var(--accent); background: var(--panel); border: 1px solid var(--accent); border-radius: 99px; padding: 2px 10px; }
 .caption { margin: 0; display: flex; gap: 10px; align-items: center; padding: 5px 12px; font-size: 11px; color: var(--faint); border-top: 1px solid var(--border); background: var(--bg); }
 .caption .src { color: var(--muted); }

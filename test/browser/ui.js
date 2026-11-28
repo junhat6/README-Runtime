@@ -11,6 +11,7 @@
 //   node test/browser/ui.js [--browsers chromium,firefox,webkit] [--card mockcraft] [--config readme-runtime.json]
 //                           [--layout aspect=square,width=480,fit=cover]  (or the same as JSON)
 //   node test/browser/ui.js --all [--browsers chromium,firefox,webkit]
+//   either form also takes [--dpr 2] [--scheme dark] [--reduced-motion]
 // --layout replaces the card's "layout" (#11): the UI is then scaled or clipped, and the
 // comparison runs on the part of it the card shows. --all runs every UI card suite in one
 // process, sharing the browser instances while keeping each suite's context isolated.
@@ -41,6 +42,7 @@ export const UI_SUITES = [
   { label: 'fidelity', config: 'test/fixtures/ui/fidelity.json', card: 'fidelity' },
   { label: 'mockcraft-square', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-square' },
   { label: 'mockcraft-state-cover', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-state', layout: 'aspect=square,width=480,fit=cover' },
+  { label: 'fluid-portrait', config: 'examples/fluid/readme-runtime.json', card: 'fluid-portrait' },
 ];
 
 function parseLayoutArg(layoutArg) {
@@ -129,6 +131,9 @@ async function prepareSuite(spec) {
     animCases.push({ k: animKey, liveKey: `${animKey}-live`, refKey, e });
   }
 
+  // the card as generated, with its own "reduce motion" rule (the cases above pin the clock instead)
+  svgs.push(['reduced-still', gen.svg]);
+
   return {
     label: spec.label ?? spec.card,
     hasLayout: Boolean(options.layout),
@@ -157,6 +162,13 @@ if (!isMainThread) {
   const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
   const browsers = opt('--browsers', 'chromium,firefox,webkit').split(',');
   const runAll = args.includes('--all');
+  // device pixels per CSS pixel, colour scheme, and "reduce motion" of the page showing the cards
+  const D = Number(opt('--dpr', 1));
+  const scheme = opt('--scheme', 'light');
+  const reduced = args.includes('--reduced-motion');
+  // SVG images do not see Playwright's media emulation of "reduce motion" (colour schemes they
+  // do): it is set at the browser level, as in run.js; WebKit has no switch for it
+  const motionLaunch = (b) => (!reduced ? {} : b === 'chromium' ? { args: ['--force-prefers-reduced-motion'] } : b === 'firefox' ? { firefoxUserPrefs: { 'ui.prefersReducedMotion': 1 } } : null);
   const outDir = path.join(root, 'test-results', 'browser-ui');
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -212,10 +224,10 @@ if (!isMainThread) {
   const origin = `http://127.0.0.1:${server.address().port}`;
 
   const crop = (png, fo) => {
-    const out = new Uint8Array(fo.w * fo.h * 3);
+    const out = new Uint8Array(fo.w * fo.h * D * D * 3);
     let k = 0;
-    for (let y = fo.y; y < fo.y + fo.h; y++) {
-      for (let x = fo.x; x < fo.x + fo.w; x++) {
+    for (let y = fo.y * D; y < (fo.y + fo.h) * D; y++) {
+      for (let x = fo.x * D; x < (fo.x + fo.w) * D; x++) {
         const i = (y * png.width + x) * 4;
         out[k++] = png.data[i];
         out[k++] = png.data[i + 1];
@@ -229,21 +241,38 @@ if (!isMainThread) {
     let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
     for (let i = 0; i < a.length; i += 3) {
       if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) <= 30) continue;
-      const p = i / 3, x = p % fo.w, y = Math.floor(p / fo.w);
+      const p = i / 3, x = Math.floor((p % (fo.w * D)) / D), y = Math.floor(Math.floor(p / (fo.w * D)) / D);
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     }
     return x1 < 0 ? '' : ` at ui (${x0},${y0})-(${x1},${y1})`;
   };
-  const pngMatchesSize = (buf, size) => buf.length >= 24 && buf.readUInt32BE(16) === size.W && buf.readUInt32BE(20) === size.H;
+  const pngMatchesSize = (buf, size) => buf.length >= 24 && buf.readUInt32BE(16) === size.W * D && buf.readUInt32BE(20) === size.H * D;
 
   async function shootSuite(br, b, suite, suiteIdx) {
-    const ctx = await br.newContext({ javaScriptEnabled: false, viewport: suite.viewport });
+    const ctx = await br.newContext({ javaScriptEnabled: false, viewport: suite.viewport, deviceScaleFactor: D, colorScheme: scheme });
     const rawBufs = new Map();
+    let still = null;
     const shots = new Map();
     const broken = new Map();
     let firstLivePng = null;
     try {
-      const keys = suite.svgs.map(([k]) => k);
+      const keys = suite.svgs.map(([k]) => k).filter((k) => k !== 'reduced-still');
+      // "reduce motion": the card as generated must show one still picture
+      if (reduced && motionLaunch(b)) {
+        const page = await ctx.newPage();
+        try {
+          await page.goto(`${origin}/page/${suiteIdx}/reduced-still.html`, { waitUntil: 'load' });
+          await page.waitForTimeout(1000); // let the first paint settle (Firefox under load moved 3 px once)
+          const s1 = PNG.sync.read(await page.locator('#card').screenshot());
+          await page.waitForTimeout(700);
+          const s2 = PNG.sync.read(await page.locator('#card').screenshot());
+          let moved = 0;
+          for (let i = 0; i < s1.data.length; i += 4) if (Math.abs(s1.data[i] - s2.data[i]) + Math.abs(s1.data[i + 1] - s2.data[i + 1]) + Math.abs(s1.data[i + 2] - s2.data[i + 2]) > 30) moved++;
+          still = moved;
+        } finally {
+          await page.close();
+        }
+      }
       let next = 0;
       const workers = Array.from({ length: Math.min(PAGE_POOL, keys.length) }, async () => {
         const page = await ctx.newPage();
@@ -258,7 +287,7 @@ if (!isMainThread) {
             }
             const png = PNG.sync.read(buf);
             rawBufs.set(key, buf);
-            if (png.width !== suite.cardSize.W || png.height !== suite.cardSize.H) {
+            if (png.width !== suite.cardSize.W * D || png.height !== suite.cardSize.H * D) {
               broken.set(key, `${png.width}x${png.height}`);
             } else {
               shots.set(key, crop(png, suite.fo));
@@ -279,6 +308,10 @@ if (!isMainThread) {
       const buf = rawBufs.get(key);
       if (buf) fs.writeFileSync(path.join(outDir, `${suite.label}-${b}-${key}.png`), buf);
     };
+    if (reduced) {
+      if (still === null) entries.push([b, 'reduce motion: a still card', true, 'SKIP: no way to set it in this engine']);
+      else entries.push([b, 'reduce motion: a still card', still === 0, `${still} px changed in 0.7 s`]);
+    }
     for (const c of suite.cases) {
       if (broken.has(c.liveKey) || broken.has(c.refKey)) {
         saveShot(c.liveKey); saveShot(c.refKey);
@@ -288,7 +321,7 @@ if (!isMainThread) {
       const liveCrop = shots.get(c.liveKey);
       const refCrop = shots.get(c.refKey);
       const d = diff(liveCrop, refCrop);
-      const ok = d <= 150;
+      const ok = d <= 150 * D * D;
       if (!ok) { saveShot(c.liveKey); saveShot(c.refKey); }
       // Chromium shapes text on both sides of a CSS counter as separate runs, which can move a
       // neighbouring glyph by a sub-pixel amount; a few glyph-edge pixels are tolerated.
@@ -304,7 +337,8 @@ if (!isMainThread) {
       } else {
         const R = suite.cardLayout.region, p = firstLivePng;
         const { fx, fy, fw, fh } = suite.fBox;
-        const at = (x, y) => { const i = (y * p.width + x) * 4; return [p.data[i], p.data[i + 1], p.data[i + 2]]; };
+        // one device pixel per CSS pixel, from its middle
+        const at = (x, y) => { const i = ((y * D + (D >> 1)) * p.width + x * D + (D >> 1)) * 4; return [p.data[i], p.data[i + 1], p.data[i + 2]]; };
         const bg = at(R.x - 12, R.y + 4);
         let leak = 0, area = 0;
         // the card body between the header rule and the footer's progress bar, not only the UI region:
@@ -332,7 +366,7 @@ if (!isMainThread) {
     // Prepare card suites across worker threads while launching browsers concurrently.
     const [suites, browserHandles] = await Promise.all([
       prepareAllSuites(suiteSpecs),
-      Promise.all(browsers.map(async (b) => ({ b, br: await ({ chromium, firefox, webkit })[b].launch() }))),
+      Promise.all(browsers.map(async (b) => ({ b, br: await ({ chromium, firefox, webkit })[b].launch(motionLaunch(b) ?? {}) }))),
     ]);
     launched = browserHandles;
     for (const s of suites) suiteSvgMaps.push(new Map(s.svgs));
