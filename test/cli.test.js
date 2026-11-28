@@ -176,3 +176,19 @@ test('analyze: default exports, empty renders, readable React errors, sub-packag
   assert.ok(json.warnings.some((w) => w.code === 'SUBPACKAGES' && w.message.includes('apps/web')));
   assert.equal(json.nextSteps[0], 'readme-runtime init --ui src/Page.jsx --name demo --json');
 });
+
+test('package.json and CI run the same browser trace and UI suites', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const wf = fs.readFileSync(path.join(root, '.github/workflows/readme-runtime.yml'), 'utf8');
+  assert.equal(pkg.scripts['test:browser'], 'node test/browser/run.js');
+  assert.equal(pkg.scripts['test:browser:ui'], 'node test/browser/ui.js --all');
+  assert.match(wf, /node test\/browser\/run\.js --browsers chromium,firefox,webkit/);
+  assert.match(wf, /node test\/browser\/ui\.js --all --browsers chromium,firefox,webkit/);
+  const { UI_SUITES } = await import('./browser/ui.js');
+  const { loadConfig } = await import('../src/project.js');
+  assert.ok(UI_SUITES.length >= 6);
+  for (const s of UI_SUITES) {
+    const cfg = loadConfig(path.join(root, s.config));
+    assert.ok(cfg.cards.some((c) => c.name === s.card && c.options.ui), `${s.config}#${s.card}`);
+  }
+});

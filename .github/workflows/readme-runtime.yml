@@ -9,6 +9,10 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 
@@ -41,15 +45,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(npx --no-install playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Playwright browsers and system dependencies
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium firefox webkit
+          else
+            npx playwright install --with-deps chromium firefox webkit
+          fi
       - name: Pixel-level comparison with the real Wasm engine
         run: node test/browser/run.js --browsers chromium,firefox,webkit
       - name: Reused UI equals the real component's direct render
-        run: |
-          node test/browser/ui.js --browsers chromium,firefox,webkit
-          node test/browser/ui.js --card air-drawing --browsers chromium,firefox,webkit
-          node test/browser/ui.js --config examples/mockcraft/readme-runtime.json --card mockcraft-state --browsers chromium,firefox,webkit
-          node test/browser/ui.js --config test/fixtures/ui/fidelity.json --card fidelity --browsers chromium,firefox,webkit
+        run: node test/browser/ui.js --all --browsers chromium,firefox,webkit
       - name: Keep screenshots of failures
         if: failure()
         uses: actions/upload-artifact@v7
