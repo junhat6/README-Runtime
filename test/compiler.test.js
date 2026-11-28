@@ -226,3 +226,17 @@ test('division by awkward divisors is exact in every model, WebKit included', as
     await check(`x%u${d}`, [get(0), c(d), op.rem_u], xs);
   }
 });
+
+// AGENTS.md tells authors how to bound a value (a view's markup, a storable intermediate):
+// these are the ranges the analysis derives for every state within ±999,999.
+test('value ranges: % by a constant and masks bound a value for every state', async () => {
+  const { analyzeRanges } = await import('../src/compiler/range.js');
+  const range = (body) => {
+    const p = compileStep(unary(body), { exportName: 'f' });
+    const r = analyzeRanges([p.step], { lo: -STORED_LIMIT, hi: STORED_LIMIT }).get(p.step.id);
+    return [r.lo, r.hi];
+  };
+  assert.deepEqual(range([get(0), c(10), op.rem_s]), [-9, 9]); // x % 10: negative for negative x
+  assert.deepEqual(range([get(0), c(10), op.rem_s, c(10), op.add, c(10), op.rem_s]), [0, 9]); // ((x % 10) + 10) % 10
+  assert.deepEqual(range([get(0), c(4095), op.and]), [0, 4095]);
+});

@@ -13,7 +13,7 @@ const run = (args, cwd = root) => {
   const r = spawnSync(process.execPath, [cli, ...args, '--json'], { cwd, encoding: 'utf8' });
   let json;
   try { json = JSON.parse(r.stdout); } catch { throw new Error(`not JSON (exit ${r.status}): ${r.stdout}\n${r.stderr}`); }
-  return { status: r.status, json };
+  return { status: r.status, json, stderr: r.stderr };
 };
 
 test('inspect --json lists exports with support status', () => {
@@ -175,6 +175,77 @@ test('analyze: default exports, empty renders, readable React errors, sub-packag
   assert.match(by('apps/web/src/Card.jsx').reusable, /package in apps\/web/);
   assert.ok(json.warnings.some((w) => w.code === 'SUBPACKAGES' && w.message.includes('apps/web')));
   assert.equal(json.nextSteps[0], 'readme-runtime init --ui src/Page.jsx --name demo --json');
+});
+
+test('analyze: a plain script game that draws on a canvas gets the recording-context route, which builds (t-rex-runner)', (t) => {
+  // t-rex-runner (2026-11-28): no package.json, React or Wasm; index.js draws on a 2D canvas.
+  // analyze used to say "nothing to reuse" and point to a README section that does not exist.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-canvas-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(dir, 'index.html'), '<canvas></canvas><script src="index.js"></script>\n');
+  fs.writeFileSync(path.join(dir, 'index.js'), `(function () {
+  function Game(canvas) { this.ctx = canvas.getContext('2d'); this.sprite = { id: 'sprite' }; }
+  Game.prototype.draw = function (x) {
+    this.ctx.clearRect(0, 0, 600, 150);
+    this.ctx.save();
+    this.ctx.drawImage(this.sprite, 0, 0, 44, 47, x, 90, 44, 47);
+    this.ctx.restore();
+  };
+  window.Game = Game;
+})();
+`);
+  // receives its context: only 2D contexts have beginPath
+  fs.writeFileSync(path.join(dir, 'dot.js'), 'export function dot(ctx, d) { ctx.beginPath(); ctx.arc(d.x, d.y, 4, 0, 7); ctx.fill(); }\n');
+  fs.writeFileSync(path.join(dir, 'gl.js'), 'const gl = document.querySelector("canvas").getContext("webgl2");\ngl.clear(0);\n');
+  fs.writeFileSync(path.join(dir, 'pixels.js'), 'export const read = (ctx) => ctx.getImageData(0, 0, 1, 1);\n');
+  fs.writeFileSync(path.join(dir, 'zeros.js'), 'export const zeros = (n) => new Array(n).fill(0);\n'); // not a canvas
+  const a = run(['analyze'], dir);
+  assert.equal(a.status, 0);
+  assert.ok(!a.stderr.includes('DEP0190'), a.stderr); // Node 24 warned on every analyze (Windows)
+  assert.deepEqual(a.json.canvas.map((c) => [c.file, c.contexts]), [['dot.js', ['2d']], ['gl.js', ['webgl2']], ['index.js', ['2d']], ['pixels.js', ['2d']]]);
+  const by = (f) => a.json.canvas.find((c) => c.file === f);
+  assert.deepEqual(by('index.js').calls, { clearRect: 1, drawImage: 1, restore: 1, save: 1 });
+  assert.match(by('index.js').reuse, /^with an adapter: /);
+  assert.deepEqual(by('dot.js').calls, { arc: 1, beginPath: 1, fill: 1 });
+  assert.match(by('gl.js').reuse, /^no: a webgl2 context draws pixels/);
+  assert.match(by('pixels.js').reuse, /^partly: .*getImageData needs real pixels/);
+  assert.equal(a.json.summary.canvasFiles, 4);
+  const demo = 'readme-runtime/demo/demo/demo.tsx';
+  assert.match(a.json.nextSteps[0], /^index\.js draws on a 2D canvas \(clearRect x1, drawImage x1, restore x1, save x1\): .*AGENTS\.md, "Canvas drawing"/);
+  assert.ok(a.json.nextSteps[1].startsWith(`readme-runtime init --ui ${demo} --name demo --json`), a.json.nextSteps[1]);
+  assert.ok(!JSON.stringify(a.json).includes('Use it in your project'));
+  // the route analyze describes: a demo that records the game's own draw() and renders the
+  // calls as elements; init --ui keeps it and adds the rest; the card builds with React from
+  // README Runtime (the project has none)
+  fs.mkdirSync(path.join(dir, 'readme-runtime/demo/demo'), { recursive: true });
+  fs.writeFileSync(path.join(dir, demo), `import '../../../index.js';
+
+const draws: any[] = [];
+const ctx = {
+  clearRect() { draws.length = 0; }, save() {}, restore() {},
+  drawImage(_img: unknown, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number) { draws.push({ sx, sy, sw, sh, dx, dy }); },
+};
+const game = new (globalThis as any).Game({ getContext: () => ctx });
+
+export default function Demo({ t }: { t: number }) {
+  game.draw(16 + t * 4);
+  return (
+    <div style={{ position: 'relative', width: 600, height: 150 }}>
+      {draws.map((d, i) => <div key={i} style={{ position: 'absolute', left: d.dx, top: d.dy, width: d.sw, height: d.sh, background: '#535353' }} />)}
+    </div>
+  );
+}
+`);
+  const i = run(['init', '--ui', demo, '--name', 'demo'], dir);
+  assert.equal(i.status, 0, JSON.stringify(i.json.error));
+  assert.deepEqual(i.json.created.slice(0, 3).map((c) => [c.file, c.status]), [[demo, 'kept'], ['readme-runtime/demo/demo/logic.ts', 'created'], ['readme-runtime.json', 'card added']]);
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'readme-runtime.json'), 'utf8'));
+  cfg.cards[0].build.command = cfg.cards[0].build.command.replace(/^npx --yes -p \S+ asc/, `node ${JSON.stringify(path.join(root, 'node_modules/assemblyscript/bin/asc.js'))}`);
+  fs.writeFileSync(path.join(dir, 'readme-runtime.json'), JSON.stringify(cfg));
+  const b = run(['build'], dir);
+  assert.equal(b.status, 0, JSON.stringify(b.json.error));
+  assert.equal(b.json.cards[0].card, 'written');
+  assert.ok(fs.readFileSync(path.join(dir, 'readme-runtime/demo.svg'), 'utf8').includes('#535353'));
 });
 
 test('package.json and CI run the same browser trace and UI suites', async () => {

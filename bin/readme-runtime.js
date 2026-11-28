@@ -95,6 +95,7 @@ async function run(cmd, pos, flags, log) {
       if (!flags.json) {
         log(`project: ${report.package?.name ?? '(no package.json)'}  frameworks: ${report.package?.frameworks.join(', ') || '-'}  tailwind: ${report.styling.tailwind ?? '-'}`);
         for (const c of report.components) log(`  ${c.file.padEnd(52)} ${c.reusable}${c.exports.some((x) => x.error) ? `  (${c.exports.find((x) => x.error).error.code}: ${c.exports.find((x) => x.error).error.message.slice(0, 80)})` : ''}`);
+        for (const c of report.canvas) log(`  ${c.file.padEnd(52)} canvas (${c.contexts.join(', ')}) ${c.reuse}`);
         for (const w of report.wasm) log(`  ${w.file}: ${(w.exports ?? []).map((x) => `${x.name}${x.supported ? '' : ' (unsupported)'}`).join(', ')}`);
         log(`next: ${report.nextSteps.join('  ->  ')}`);
       }

@@ -65,9 +65,48 @@ function usage(src) {
   return u;
 }
 
+// Canvas drawing in any source file, component or not (a plain script game has no component):
+// React's static render cannot run it, but the drawing code itself can run at build time against
+// a stand-in context that records its calls (AGENTS.md, "Canvas drawing").
+const SOURCE_EXTS = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.mts', '.cts', '.tsx'];
+const MAX_SOURCE_BYTES = 1 << 20; // larger files are bundles or vendored libraries
+const CONTEXT_2D_METHODS = new Set(['drawImage', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'measureText',
+  'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo',
+  'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'rotate', 'scale', 'transform', 'setTransform', 'resetTransform',
+  'setLineDash', 'createLinearGradient', 'createRadialGradient', 'createConicGradient', 'createPattern',
+  'getImageData', 'putImageData', 'createImageData', 'toDataURL', 'toBlob']);
+// only a 2D context has these: a file calling one draws on a canvas even when it receives the
+// context from elsewhere (renderStroke(ctx, stroke))
+const ONLY_2D = new Set(['drawImage', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'beginPath', 'quadraticCurveTo', 'bezierCurveTo', 'getImageData', 'putImageData']);
+// results a recording context cannot give: pixels
+const PIXEL_READS = ['getImageData', 'toDataURL', 'toBlob'];
+
+export function canvasUse(src) {
+  const contexts = new Set();
+  for (const m of src.matchAll(/getContext\(\s*['"`]([\w-]+)['"`]/g)) contexts.add(m[1] === 'experimental-webgl' ? 'webgl' : m[1]);
+  if (/\b(?:Offscreen)?CanvasRenderingContext2D\b/.test(src)) contexts.add('2d');
+  const counts = new Map();
+  for (const m of src.matchAll(/\.([A-Za-z]\w*)\s*\(/g)) if (CONTEXT_2D_METHODS.has(m[1])) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+  if ([...counts.keys()].some((k) => ONLY_2D.has(k))) contexts.add('2d');
+  if (!contexts.size) return null;
+  const calls = contexts.has('2d') ? Object.fromEntries([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) : {};
+  const pixels = PIXEL_READS.filter((k) => calls[k]);
+  const reuse = !contexts.has('2d')
+    ? `no: a ${[...contexts].join('/')} context draws pixels; only 2D drawing calls can be recorded and turned into markup`
+    : pixels.length
+      ? `partly: the drawing calls can be recorded at build time and rendered as elements, but ${pixels.join(', ')} ${pixels.length > 1 ? 'need' : 'needs'} real pixels, which a recording context does not have`
+      : 'with an adapter: run the drawing code at build time against a context that records these calls, and render them as elements';
+  return { contexts: [...contexts].sort(), calls, reuse };
+}
+
+// Version probes. The arguments are constants: one command string, so that no argument array
+// goes through a shell (Node 24 deprecates that, DEP0190); a shell on Windows still finds .cmd
+// and .bat shims.
 function tool(cmd, args) {
   try {
-    const r = spawnSync(cmd, args, { encoding: 'utf8', shell: process.platform === 'win32', timeout: 15000 });
+    const win = process.platform === 'win32';
+    const r = win ? spawnSync([cmd, ...args].join(' '), { encoding: 'utf8', shell: true, timeout: 15000 })
+      : spawnSync(cmd, args, { encoding: 'utf8', timeout: 15000 });
     return r.status === 0 ? (r.stdout || r.stderr).trim().split('\n')[0] : null;
   } catch { return null; }
 }
@@ -101,6 +140,7 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
     tsconfig: tsconfigFile ? { file: tsconfigFile, paths: tsconfig?.compilerOptions?.paths ?? null } : null,
     styling: { tailwind: deps.tailwindcss ? String(deps.tailwindcss).replace(/^[^\d]*/, '') : null, cssEntries, cssFiles: cssFiles.slice(0, 20) },
     components: [],
+    canvas: [],
     wasm: [],
     toolchains: {},
     readmeRuntime: { config: fs.existsSync(path.join(root, CONFIG_FILE)) ? CONFIG_FILE : null },
@@ -152,7 +192,7 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
       c.exports.push(entry);
     }
     const codes = c.exports.map((x) => x.error?.code).filter(Boolean);
-    c.reusable = c.uses.includes('canvas') ? 'no: imperative canvas drawing cannot be rendered to markup'
+    c.reusable = c.uses.includes('canvas') ? 'no: imperative canvas drawing cannot be rendered to markup (its drawing code may be reusable through a recording context: see canvas[])'
       : owner ? `unknown: belongs to the package in ${owner}/ (run analyze there)`
         : c.exports.some((x) => x.markupBytes > 0) ? (c.uses.includes('hooks') ? 'yes, with the initial state of its hooks' : 'yes')
           : c.exports.some((x) => x.renders) ? 'renders nothing without props (empty markup): give it props or state in a demo entry'
@@ -161,6 +201,14 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
                 : codes.length ? 'no: imports something that only runs inside the framework (see error)'
                   : bundleEntry ? 'unknown' : 'unknown: no React dependency in this package.json';
     report.components.push(c);
+  }
+
+  for (const f of walk(root, SOURCE_EXTS).filter((x) => !/\.d\.[cm]?ts$|\.min\.js$/.test(x))) {
+    const p = path.join(root, f);
+    if (fs.statSync(p).size > MAX_SOURCE_BYTES) continue;
+    const use = canvasUse(fs.readFileSync(p, 'utf8'));
+    const owner = use && ownerOf(f);
+    if (use) report.canvas.push({ file: f, ...(owner ? { package: owner } : {}), ...use });
   }
 
   // wasm modules already in the project
@@ -196,6 +244,7 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
     componentFiles: report.components.length,
     renderableWithoutProps: renders.length,
     canvasOnly: report.components.filter((c) => c.uses.includes('canvas')).length,
+    canvasFiles: report.canvas.length,
     supportedWasmExports: report.wasm.flatMap((w) => w.exports ?? []).filter((x) => x.supported).length,
   };
   const initUi = (c, x) => `readme-runtime init --ui ${c.file}${x.name === 'default' ? '' : `#${x.name}`} --name demo --json`;
@@ -205,6 +254,10 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
   const wasmPick = report.wasm.find((w) => w.exports?.some((x) => x.supported && x.abi === 'single'));
   const statePick = report.wasm.map((w) => ({ w, x: w.exports?.find((x) => x.supported && x.abi !== 'single') })).find((p) => p.x);
   const warned = (code) => report.warnings.some((w) => w.code === code);
+  // the file with the most 2D drawing calls, in this package if one is
+  const drawing = report.canvas.filter((c) => c.contexts.includes('2d'))
+    .sort((a, b) => Boolean(a.package) - Boolean(b.package) || Object.values(b.calls).reduce((s, n) => s + n, 0) - Object.values(a.calls).reduce((s, n) => s + n, 0));
+  const canvasPick = drawing[0];
   if (pick) {
     report.nextSteps.push(initUi(pick, pick.exports.find((x) => x.markupBytes > 0)), 'edit the generated logic.ts (state + view_* functions) and demo.tsx (map views to props)');
   } else if (withProps) {
@@ -223,8 +276,17 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
     report.nextSteps.push(x.abi === 'globals'
       ? `add a card to readme-runtime.json: ${JSON.stringify({ name: 'demo', wasm: w.file, export: x.name, state: x.state, init: Object.fromEntries(x.state.map((n) => [n, 0])), steps: 120, ui: { entry: 'demo.jsx', views: { v: 'view_v' } } })} (set "init" to the initial state; write demo.jsx, a component whose props are the views, and the view exports it reads, e.g. view_v(): i32)`
       : `${w.file} has step functions of a state of ${x.values} values: add a card to readme-runtime.json with "state" (the value names, in the order of the parameters), "export" (each name -> its step function, e.g. "${x.name}"), "init" (each name -> its initial value) and "ui" (a demo component and the view exports it reads, each taking the state like the step functions)`);
+  } else if (canvasPick) {
+    // no component to scaffold around: the demo is the adapter, written first; init --ui then
+    // keeps it and adds logic.ts, the card and the workflow
+    const demo = 'readme-runtime/demo/demo/demo.tsx';
+    const calls = Object.entries(canvasPick.calls).slice(0, 6).map(([k, n]) => `${k} x${n}`).join(', ');
+    report.nextSteps.push(
+      `${canvasPick.file} draws on a 2D canvas (${calls}): reuse that drawing code. Write a demo component (e.g. ${demo}) that runs it at build time against a stand-in context recording those calls, and renders the recorded calls as elements (AGENTS.md, "Canvas drawing")`,
+      `readme-runtime init --ui ${demo} --name demo --json (keeps your demo.tsx; adds logic.ts for the state, the card and the CI workflow)`,
+    );
   } else {
-    report.nextSteps.push('nothing to reuse here: no React component renders and no .wasm has an (i32) -> i32 export. A card needs one of them (README: "Use it in your project")');
+    report.nextSteps.push('nothing to reuse found: no React component renders, no file draws on a 2D canvas and no .wasm exports a step function. A card needs a step function compiled to WebAssembly (any language; AGENTS.md, README "使い方"): readme-runtime init --wasm <file.wasm> --json');
     return report;
   }
   report.nextSteps.push('readme-runtime build --json', 'readme-runtime check --json');

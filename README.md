@@ -68,6 +68,8 @@ npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.gz in
 
 既存の React コンポーネントを使うカードは、`analyze` で再利用できる部品を調べ、`init --ui <file>#<Export>` で雛形（`logic.ts` と `demo.tsx`）を作ってから `build` します（手順は [`AGENTS.md`](AGENTS.md)）。
 
+Canvas に描くプロジェクト（React のない素の JS を含む）では、`analyze` が描画するファイルと、使う 2D コンテキストの命令を `canvas[]` に挙げます。描画コードは、呼び出しを記録する代役のコンテキストでビルド時に実行し、記録を要素に変えれば無変更で再利用できます（デモ部品を書いてから `init --ui <そのファイル>`。手順は AGENTS.md の "Canvas drawing"、例は [air-drawing](examples/air-drawing/README.md) と [t-rex-runner](https://github.com/otonasi-muonn/t-rex-runner/tree/dev/readme-runtime-integration)）。画素を読む命令（`getImageData`・`toDataURL`）と WebGL は記録できません。
+
 ### 複数の値を持つ状態（ビットパッキング不要）
 
 座標・向き・回数のように状態が複数の整数からなるときは、1つの i32 に詰め込まずに、値ごとに名前を付けて渡せます。`"state"` に名前を順に並べ、`"init"` を名前つきのオブジェクトにします（順序は配列で決まるので、JSON のキーを並べ替えるツールを通しても変わりません）。
@@ -103,13 +105,13 @@ npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.gz in
 すべてのコマンドは非対話で、`--json` を付けると結果を JSON 1個で返します。失敗時は `{ ok: false, error: { code, message, hint } }` を返し、終了コードは 2 です。手順は [`AGENTS.md`](AGENTS.md) にまとめています（エージェントの AGENTS.md や Skill にそのまま貼れる分量です）。
 
 ```sh
-readme-runtime analyze --json                      # 再利用できるコンポーネントを、実際に描画して判定
+readme-runtime analyze --json                      # 再利用できるコンポーネントを実際に描画して判定。Canvas の描画も検出
 readme-runtime init --ui src/components/X.tsx#X --name demo --json   # 雛形と CI ワークフロー
 readme-runtime build --json                        # 変更のあったカードだけ作り直し、理由・負荷・警告も返す
 readme-runtime check --json                        # CI と同じ検査。ファイルは書き換えない
 ```
 
-AI エージェントが、初めて見る既存プロジェクト（すべて作者の実リポジトリのコピー）に導入した実測です。2026-11-23 の3件は `AGENTS.md` を見て導入し、2026-11-24 の2件は表の下の条件で試しました。
+AI エージェントが、初めて見る既存プロジェクトに導入した実測です。2026-11-23 の3件は `AGENTS.md` を見て導入し、2026-11-24 の2件は表の下の条件で試しました（ここまでは作者の実リポジトリのコピー）。2026-11-28 の1件は外部の OSS（[wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) のフォーク）への導入で、発表用デモの制作を兼ね、README Runtime の内部実装を4か所読んでいます（理由は[導入記録](https://github.com/otonasi-muonn/t-rex-runner/blob/dev/readme-runtime-integration/docs/20261128_readme_runtime_integration.md)）。
 
 | エージェント | プロジェクト | 結果 | CLIの実行回数 | 時間 | つまずいた点（→ 対応） |
 |---|---|---|---|---|---|
@@ -118,6 +120,7 @@ AI エージェントが、初めて見る既存プロジェクト（すべて�
 | Codex（修正後のCLI） | phase4_collelis（Next.js、サブフォルダ） | カード作成 | 12 | 約15分 | `SUBPACKAGES` 警告で正しいフォルダへ。CRLFのチェックアウトで `check` が必ず失敗 → 出力の改行を統一 |
 | Codex（2026-11-24、`dc53bcf`） | 2026_PBL（React 19 + Vite + Bun、frontend サブフォルダ） | カード作成、作業ツリーの README に埋め込み | 8（うち失敗1: Bun が `npx` を `bun x` に置き換え、起動前に失敗） | 約19分 | 既存の `TaskItem`・`PraiseModal` と進捗の計算を再利用（進捗表示をアプリと共用の部品に切り出した）。ワークフローがサブフォルダに作られ `bun.lock` を使わない（手で移動・修正）。雛形が props の必要な部品を props なしで描く。日本語のタイトルがヘッダーの情報と重なる。`summary` のサイズが実際より約13%小さい。ブラウザでの確認が、OS の「動きを減らす」設定のため5回失敗（README Runtime の失敗ではない） |
 | Codex（同上） | megalo2026（React + Vite + KAPLAY、pnpm モノレポ） | 同上 | 9（うち失敗1: `UI_BUNDLE`） | 約22分 | `ItemPalette` と、Canvas の描画関数 `drawStagePreview`（Canvas→SVG の記録アダプター経由）を再利用。閲覧時の物理は固定コース用の整数版（21行）で、元の風の関数と 1ステップずつ 431,104 ケースで比較。`UI_BUNDLE`（`react-dom/server`）のヒントが Next.js 向けだけ。参照だけの `tsconfig.json` を検出。ワークフローがサブフォルダに作られる（手で移動）。画像の前処理を `build.inputs` に入れ忘れ（エージェントが記録した追加レビューで発見） |
+| Claude（2026-11-28、`7b22a48`） | t-rex-runner（素の JS + Canvas のゲーム。package.json・React・Wasm なし） | カード作成、フォークの README で3エンジンの表示を確認 | 16（うち失敗2: `UI_TOO_MANY_VARIANTS`） | 約2時間5分（検証・録画・記録を含む） | `analyze` が何も見つけない（→ `canvas[]` と記録用コンテキストへの案内）。描画は `index.js` を無変更で再利用し、ルールは整数版の `logic.ts`（364行）に移植。1つの親に描画を並べて変種が合算・桁の view の値域が負を含む（→ AGENTS.md）。CSS が 4.0 MB（2変数の XOR・OR と、値域の広い中間値の複製。書き方と走行の短縮で 0.44 MB → AGENTS.md）。Node 24 の DEP0190（→ 修正） |
 
 2026-11-24 の2件の条件と結果:
 
@@ -379,7 +382,7 @@ CSSには桁あふれする整数型がなく、`calc()` は浮動小数点で�
 - 描画は UTC・`en-US` で行います（開発機とCIで同じカードになるように）。日時や数値の書式は、このロケールで表示されます。
 - 変種の切り替えに `@container style()` を使います（実測した Chromium / Firefox / WebKit は対応）。Firefox はアニメーションだけで変わった値ではこの条件を評価し直さないため（実測）、UIのさらに外側の要素をサイズコンテナにして、幅をステップごとに変えています（UIの寸法は変わりません）。`@container style()` に対応しないブラウザでは、各変種の最初の状態が表示されます。
 - 外部画像とWebフォントは `<img>` 内では読み込まれないため、システムフォントで代替します。
-- Canvasへの命令的な描画、ブラウザAPIを描画中に使うコンポーネント、フレームワーク専用のimport（`next/font` など）は、そのままでは使えません（`analyze` が判定します）。
+- Canvasへの命令的な描画、ブラウザAPIを描画中に使うコンポーネント、フレームワーク専用のimport（`next/font` など）は、そのままでは使えません（`analyze` が判定します）。Canvas の 2D の描画コードは、記録用の代役のコンテキストで実行すれば再利用できます（上の「使い方」）。
 
 </details>
 

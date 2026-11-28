@@ -8,7 +8,7 @@ not a sandbox.
 
 ```sh
 RR="npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.gz"   # or: node <checkout>/bin/readme-runtime.js
-$RR analyze --json                 # what can be reused: components[].reusable, warnings, nextSteps
+$RR analyze --json                 # what can be reused: components[].reusable, canvas[], warnings, nextSteps
 $RR init --ui src/components/X.tsx#X --name demo --json   # scaffold + CI workflow; returns "tool"
 $RR build --json                   # repeat until ok; only changed cards are rebuilt (cards[].reason)
 $RR check --json                   # what CI runs; never writes
@@ -27,7 +27,9 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
 1. `analyze`: a `DEPS_NOT_INSTALLED` warning means install the project first (`npm ci`); a
    `SUBPACKAGES` warning means run it in the folder it names. `reusable: "yes"` components render
    without props; `needs props` ones need values from the demo. `exports[].name` is what to put
-   after `#` (`default` for a default export).
+   after `#` (`default` for a default export). Files that draw on a canvas, plain scripts
+   included, are listed in `canvas[]` (`contexts`, the 2D `calls` they make, `reuse`): see
+   "Canvas drawing" below.
 2. `init --ui` creates `readme-runtime/demo/<name>/logic.ts` (AssemblyScript) and `demo.tsx`, and a
    card in `readme-runtime.json` (tsconfig and Tailwind entry CSS are detected; `--tsconfig` and
    `--css` override). The scaffold renders the component without props: for one that `analyze`
@@ -50,9 +52,21 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    `cards[].state.binding` in `build --json` (returned when the card is generated; `--force` to see
    it again). Such a state is shown by a UI card (`ui`): the trace
    card shows one integer, so a state of several values without `ui` is an error.
+   Keep the CSS small: the step function is written into the SVG as CSS twice (above 400 steps,
+   2 × `stepsPerLevel` plus the remainder), whatever the number of steps. A value that may exceed ±999,999 for some
+   state cannot be stored in a property, so it is copied into every expression that uses it, and
+   `and`/`or`/`xor` of two non-constant values expand to one term per bit (about 23). Every state
+   value can be anything within ±999,999 (an edited `init`), so bound a value before you compute
+   with it: a mask (`x & 4095`) or `%` by a constant narrows its range; a comparison or a clamp
+   (`x < 0 ? 0 : x`) does not.
 4. `demo.tsx`: render the project's own components with props computed from the views. Numbers in
    style values or text may be any `a*view + b`; anything else (class names, texts, whether an element
    exists) needs a view with at most 64 values. Give the root element an inline width/height in px.
+   Keep each part that changes on its own (an obstacle, the score, a sprite's pose) in its own
+   element: views that change the same element, or one inside the other, are enumerated together,
+   so their numbers of values multiply (`UI_TOO_MANY_VARIANTS` above 512 combinations); in
+   sibling elements they do not. A digit view must stay 0..9 for every state: `x % 10` is -9..9
+   when `x` can be negative, `((x % 10) + 10) % 10` is not.
    Set `"interpolate": true` (or `"ease"`, `"cubic-bezier(...)"`, or `{"easing": "ease-in-out", "views": ["dx"]}`)
    on a UI card to smoothly interpolate continuous `style` bindings (`left`, `top`, `transform`, `width`,
    `opacity`, etc.) across each `stepMs` via a local `--rf` (`0..1`) animation on `.rr-ui`, while keeping
@@ -103,7 +117,28 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    step, still), and Playwright's per-page emulation does not reach an SVG inside `<img>`. Launch
    Chromium with `--force-prefers-no-reduced-motion` (Firefox: pref `ui.prefersReducedMotion` 0)
    to see it move. Images and web fonts are not loaded inside `<img>`: pass small images to the
-   demo as data URIs.
+   demo as data URIs (an imported `.png` bundles as empty; a build command can write the data URI
+   into a stylesheet listed in `ui.css`, with the image in `build.inputs`). They show in the
+   README and in GitHub's file preview, but GitHub serves the raw SVG with
+   `Content-Security-Policy: default-src 'none'`, so opened as a document ("Raw", an `<iframe>`)
+   the card runs without its images. Sprites: WebKit rounds a fractional `background-size`
+   (half of an odd-width sheet), shifting parts by a device pixel, and smooths even unscaled
+   images (t-rex-runner); size the element at the sheet's own pixels, scale it with
+   `transform`, and use `image-rendering: pixelated` for pixel art.
+
+Canvas drawing (a plain script, or a component that draws in an effect): React's static render
+cannot run it, but the drawing code itself can run at build time, unchanged (examples/air-drawing
+records paths, t-rex-runner sprites). Write a demo component that imports it, gives it a stand-in
+context recording the calls `canvas[].calls` lists (implement only those and throw on any other
+member, so a change in the drawing code fails the build instead of drawing nothing), sets what it
+draws from the views, and renders the recorded calls as elements: paths as `<svg><path>`,
+`drawImage` as a `<div>` showing that part of the sprite sheet (`background-position`). Then
+`init --ui <that file> --name <name>` keeps it (when it is `readme-runtime/demo/<name>/demo.tsx`)
+and adds `logic.ts`, the card and the workflow. The demo is bundled with README Runtime's own
+React, so the project needs no `package.json`; it renders with `window`/`globalThis` but no
+`document` (stub what the code reads while it loads), `setTimeout` never fires and there is no
+`requestAnimationFrame`. The drawing is reused; the rules that move it are ported to `logic.ts`
+(integers, one step per call). Pixels (`getImageData`, `toDataURL`) and WebGL cannot be recorded.
 
 Working on README Runtime itself: `npm test` (unit), `npm run test:browser` and
 `npm run test:browser:ui` (real browsers, pixels from `<img>` with JS off). Generated cards are
