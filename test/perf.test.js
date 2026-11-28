@@ -56,3 +56,37 @@ test('build --json reports perf and warnings, also for a card that did not chang
     assert.deepEqual(card.embed, ['![c](readme-runtime/c.svg)', '![c from 97](readme-runtime/c.svg?x97#x97)', '![c from -5](readme-runtime/c.svg?x-5#x-5)'], state);
   }
 });
+
+// Where a card's bytes are (#9): t-rex-runner's first card was 4.0 MB, and build said only
+// PERF_LONG_RUN. perf.css splits the file; cards[].step says what one step is made of.
+test('perf.css splits the file; cards[].step names copied wide values and per-bit and/or/xor', async () => {
+  const { unary, op, c, get, set } = await import('./helpers/wasm-builder.js');
+  const r = await generate(collatz, base);
+  const css = r.perf.report.css;
+  assert.equal(css.stepCopies, 2);
+  assert.ok(css.step > 300 && css.display > 300 && css.root > 50, JSON.stringify(css));
+  assert.ok(css.step * css.stepCopies + css.display + css.root < r.perf.report.bytes);
+  assert.deepEqual([r.step.bitwise, r.step.wideValues, r.step.warnings], [0, 0, undefined]);
+  // y = (((x * 3 + 7) * 5 - 11) * 7 + 13) may exceed ±999,999 for some state: copied into its 3 uses
+  const y = [get(0), c(3), op.mul, c(7), op.add, c(5), op.mul, c(11), op.sub, c(7), op.mul, c(13), op.add];
+  const wide = await generate(unary([...y, c(1000), op.rem_s, ...y, c(999), op.rem_s, op.add, ...y, c(998), op.rem_s, op.add]), { export: 'f', init: 5, steps: 4 });
+  // (and its large parts are counted too: the list is ordered by the bytes copying adds)
+  assert.deepEqual(wide.step.widest.map((w) => [w.expr, w.uses]), [['(((((x * 3) + 7) * 5) - 11) * 7) + 13', 3], ['((((x * 3) + 7) * 5) - 11) * 7', 3]]);
+  assert.deepEqual(wide.step.widest[0].range, [-104999714, 105000076]);
+  assert.equal(wide.step.wideValues, 2);
+  // 30 rounds of x = (x ^ (x >>> k)) & 0xffff: each xor of two values expands per bit
+  const body = [];
+  for (let k = 1; k <= 30; k++) body.push(get(0), get(0), c((k % 15) + 1), op.shr_u, op.xor, c(0xffff), op.and, set(0));
+  const big = await generate(unary([...body, get(0)]), { export: 'f', init: 12345, steps: 6 });
+  assert.equal(big.step.bitwise, 30);
+  assert.ok(big.step.bytes > PERF_LIMITS.stepBytes, String(big.step.bytes));
+  assert.deepEqual(big.step.warnings.map((w) => w.code), ['STEP_LARGE_CSS']);
+  // the first round shifts the unmasked state: x >>> 2 is up to 2^30 for a negative state
+  assert.match(big.step.warnings[0].message, /^one step is [\d.]+ kB of CSS, written 2 times \([\d.]+ kB of the [\d.]+ kB file\) and evaluated for each step by the first render: 1 shared value that may exceed ±999,999 for some state is copied into each use \(largest: x >>> 2, 25 uses, [\d.]+ kB\); 30 and\/or\/xor of two values .* expand into one term per bit\. /);
+  // the same with a mask instead of the xor stays small
+  const masked = [];
+  for (let k = 1; k <= 30; k++) masked.push(get(0), c((k % 15) + 1), op.shr_u, get(0), op.add, c(0xffff), op.and, set(0));
+  const small = await generate(unary([...masked, get(0)]), { export: 'f', init: 12345, steps: 6 });
+  assert.equal(small.step.bitwise, 0);
+  assert.ok(small.step.bytes * 10 < big.step.bytes && !small.step.warnings, `${small.step.bytes} vs ${big.step.bytes}`);
+});

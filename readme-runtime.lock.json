@@ -1,19 +1,19 @@
 {
   "version": 1,
   "tool": "0.1.0",
-  "generator": "17847dfbf8990d37e7bebe008db74882b2a54dee13252e3bd73c0cfbc119dcb2",
+  "generator": "8c76b03299a051a6f73015196649a6decf035a1a9173b558d2d2df6b416bda32",
   "cards": {
     "collatz": {
       "inputs": "5a1e2f80a8418a91d76ca55f53442bf4af1948e61477b5ed9ac9ce0a83c3bff2",
       "wasm": "dd40a4b6513c1fe94042a3e636d706a1cf4400f255b9634abea9ccba907e787a",
       "out": "7f15b4430e14acb1fb655f12c481630830c4b503ba7980df9a6c4dbd204b86fa",
-      "render": "8f8b9f7a0035918d5d51db3021deea4994d30ae84e22817818e0d577adeb7fdb"
+      "render": "0732b2fdcd1657bca24a1179488d4082673641f0da0cf40b56746cea49b1ffc2"
     },
     "lfsr-rust": {
       "inputs": "b79cf255e75a24be61c4ef512c66b76e880d5e0091c93a85e33c43660017a835",
       "wasm": "bac5ae0dce92bcae0ec8cf01117b79300f39bcb543f7c729f54fcb30bee41a73",
       "out": "8099844ad8ccd175a43afa67fd1d6a9cbceb36606f1422b30cafcfa9cf3c9011",
-      "render": "6b1a85bacca359e3e07dde733508b1fc1656c6180f5270c8e6ba85cf6df7c8df"
+      "render": "8cc9dc13a25fdfe7b9c2592d2d8ea304c9c1776625410f87eb7283fd491bfd0f"
     },
     "mockcraft": {
       "inputs": "52e441ddcb27cd1f387a7661a40e4aba35ba4a2189e8001f1cb794cdcc1c9ac7",
@@ -30,12 +30,12 @@
         "examples/mockcraft/upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
         "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
       },
-      "render": "f6f19695067085ad0f3694e0f5b91de007252df9726ea42b515f315580d2c674"
+      "render": "0f0e35b470a3d7e7837f36d5b19f9cf2ca38aca163fe0a6d9e3c4973662f85d0"
     },
     "air-drawing": {
       "inputs": "9609dc09810869fe5392acd99c27632501e80e3f47056069aaa0eb8d6baa0597",
       "wasm": "850415563cfec0ec881007c9be433d79822963bc0841d8cd9880131d7b337f39",
-      "out": "c885b78e8dbe495fcb3778008e67e8be15e9eb5e318f6f12fe07b0669655637e",
+      "out": "cc2367ef8161672f09d1bbfc34f25e490c5cfc845b6672bdf4c637259e9e98e4",
       "uiInputs": {
         "examples/air-drawing/canvas-svg.ts": "85dfa089218cc2110f95beb915f7718a47f3fe0bf13484c0994f6557cb1a7819",
         "examples/air-drawing/demo.tsx": "a43a4142e7a118f76ac39c94aec105359b479a0f84b964ed7a4df0b294762c65",
@@ -44,7 +44,7 @@
         "examples/air-drawing/upstream/src/render/canvasRenderer.ts": "24d8034b5d53a9ddfbc41a113e7263d9baccaf3079120a0695dc2fac0f47f75a",
         "examples/air-drawing/upstream/src/styles.css": "a05f1cd091c2ee7715fecfbb44b3730d1f924c6c96a0cf9bdf537341cdd43161"
       },
-      "render": "2446851735476ee3b68edff4f9981eff92c89ebfcc75d0d5dc8324788421858a"
+      "render": "e3d9bade54d6c823c3f34e7019afd87b9d55323a747a8330c07cbeba6939ebf1"
     }
   }
 }

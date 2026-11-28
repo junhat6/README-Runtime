@@ -186,6 +186,32 @@ export function evalExact(roots, inputs) {
   return roots.map(ev);
 }
 
+// A node as a short expression for messages ("o0 - (v >> 10)"): inputs by name, deeper parts as
+// "...". names: the state values' names in input order (null: x0, x1, ...).
+const INFIX = {
+  add: '+', sub: '-', mul: '*', div_s: '/', div_u: '/u', rem_s: '%', rem_u: '%u', and: '&', or: '|', xor: '^',
+  shl: '<<', shr_s: '>>', shr_u: '>>>', eq: '==', ne: '!=', lt_s: '<', lt_u: '<u', gt_s: '>', gt_u: '>u',
+  le_s: '<=', le_u: '<=u', ge_s: '>=', ge_u: '>=u', land: '&&', lor: '||',
+};
+function nodeText(n, names, depth) {
+  if (n.op === 'const') return String(n.value);
+  if (n.op === 'input') return names?.[n.index] ?? (names ? `x${n.index}` : 'x');
+  if (depth <= 0) return '...';
+  const sub = (a) => { const s = nodeText(a, names, depth - 1); return a.op === 'const' || a.op === 'input' || s === '...' ? s : `(${s})`; };
+  if (INFIX[n.op]) return `${sub(n.args[0])} ${INFIX[n.op]} ${sub(n.args[1])}`;
+  if (n.op === 'select') return `${sub(n.args[0])} ? ${sub(n.args[1])} : ${sub(n.args[2])}`;
+  if (n.op === 'lnot' || n.op === 'eqz') return `!${sub(n.args[0])}`;
+  return `${n.op}(${n.args.map((a) => nodeText(a, names, depth - 1)).join(', ')})`;
+}
+// the deepest rendering that fits in maxLength characters
+export function describeNode(n, names = null, maxLength = 100) {
+  for (let depth = 8; depth > 1; depth--) {
+    const s = nodeText(n, names, depth);
+    if (s.length <= maxLength) return s;
+  }
+  return nodeText(n, names, 1);
+}
+
 // Nodes reachable from roots, children before parents.
 export function topoOrder(roots) {
   const seen = new Set();

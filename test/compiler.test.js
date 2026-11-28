@@ -240,3 +240,100 @@ test('value ranges: % by a constant and masks bound a value for every state', as
   assert.deepEqual(range([get(0), c(10), op.rem_s, c(10), op.add, c(10), op.rem_s]), [0, 9]); // ((x % 10) + 10) % 10
   assert.deepEqual(range([get(0), c(4095), op.and]), [0, 4095]);
 });
+
+// select narrows by its condition (#9; t-rex-runner's clamps left values as wide as before, so
+// they were copied into every use). Wasm select: (ifTrue, ifFalse, cond).
+const sel = (t, f, cond) => [...t, ...f, ...cond, op.select];
+const x = get(0);
+const clampLo = sel(c(0), x, [...x, ...c(0), op.lt_s]);                       // x < 0 ? 0 : x
+const clamp4095 = sel(c(4095), clampLo, [...x, ...c(4095), op.gt_s]);           // x > 4095 ? 4095 : (x < 0 ? 0 : x)
+const clamp4095b = sel(c(0), sel(c(4095), x, [...x, ...c(4095), op.gt_s]), [...x, ...c(0), op.lt_s]); // the other order
+const NARROW = {
+  'x < 0 ? 0 : x': [clampLo, [0, 999999]],
+  'clamp(x, 0, 4095)': [clamp4095, [0, 4095]],
+  'clamp(x, 0, 4095), other order': [clamp4095b, [0, 4095]],
+  'x < 0 ? 0 : x % 10': [sel(c(0), [...x, ...c(10), op.rem_s], [...x, ...c(0), op.lt_s]), [0, 9]],
+  'x <u 10 ? x : 5': [sel(x, c(5), [...x, ...c(10), op.lt_u]), [0, 9]],
+  'x >u 9 ? 9 : x': [sel(c(9), x, [...x, ...c(9), op.gt_u]), [0, 9]],
+  '10 <u x ? 0 : x (const on the left)': [sel(c(0), x, [...c(10), ...x, op.lt_u]), [0, 10]],
+  'x >=u 3 ? 0 : x': [sel(c(0), x, [...x, ...c(3), op.ge_u]), [0, 2]],
+  'x == 5 ? x : 0': [sel(x, c(0), [...x, ...c(5), op.eq]), [0, 5]],
+  'x != 999999 ? 0 : x': [sel(c(0), x, [...x, ...c(999999), op.ne]), [0, 999999]],
+  '(x & 7) < 0 ? 99999999 : x & 7 (arm never chosen)': [sel(c(99999999), [...x, ...c(7), op.and], [...x, ...c(7), op.and, ...c(0), op.lt_s]), [0, 7]],
+  'x <u 0 ? 99999999 : x & 7 (never true)': [sel(c(99999999), [...x, ...c(7), op.and], [...x, ...c(0), op.lt_u]), [0, 7]],
+  'x >= 0 && x < 100 ? x : 0': [sel(x, c(0), [...x, ...c(0), op.ge_s, ...x, ...c(100), op.lt_s, op.and]), [0, 99]],
+  'x < 0 || x > 99 ? 0 : x': [sel(c(0), x, [...x, ...c(0), op.lt_s, ...x, ...c(99), op.gt_s, op.or]), [0, 99]],
+  'y = 3x: y < 0 ? 0 : y > 4095 ? 4095 : y': [sel(c(0), sel(c(4095), [...x, ...c(3), op.mul], [...x, ...c(3), op.mul, ...c(4095), op.gt_s]), [...x, ...c(3), op.mul, ...c(0), op.lt_s]), [0, 4095]],
+};
+
+test('value ranges: a select is narrowed by its condition (clamps, min/max, unsigned bounds, && and ||)', async () => {
+  const { analyzeRanges } = await import('../src/compiler/range.js');
+  for (const [name, [body, want]] of Object.entries(NARROW)) {
+    const p = compileStep(unary(body), { exportName: 'f' });
+    const r = analyzeRanges([p.step], { lo: -STORED_LIMIT, hi: STORED_LIMIT }).get(p.step.id);
+    assert.deepEqual([r.lo, r.hi], want, name);
+  }
+});
+
+test('narrowed selects stay exact or flagged in every browser model, also beyond the clamp', async () => {
+  const W = [...SMALL, 4094, 4096, 1365, 1366, 5592405, -5592405, 16777215, 3, 9, 10, 11, 100, 99];
+  for (const [name, [body]] of Object.entries(NARROW)) await check(name, body, W.filter((v) => Math.abs(v) <= STORED_LIMIT));
+  // a narrowed value used several times is stored once: y = clamp(x * 3, 0, 4095) in y*y % 1000 + 7y + y/4
+  const y = NARROW['y = 3x: y < 0 ? 0 : y > 4095 ? 4095 : y'][0];
+  const body = [...y, ...y, op.mul, ...c(1000), op.rem_s, ...y, ...c(7), op.mul, op.add, ...y, ...c(2), op.shr_s, op.add];
+  const program = await check('clamped and reused', body, W.filter((v) => Math.abs(v) <= STORED_LIMIT));
+  const { defs, temps } = translate([{ node: program.step, name: 'out' }], () => V('in'), { tempPrefix: 't', inputRange: { lo: -STORED_LIMIT, hi: STORED_LIMIT }, checkedRoots: new Set(['out']) });
+  assert.ok(defs.some((d) => temps.includes(d.name) && d.node.op === 'select'), 'the clamped value is a stored temporary');
+});
+
+// Random programs of compares, selects (clamps among them), masks and arithmetic: the CSS, with
+// the narrowed ranges deciding what is stored and what is guarded, equals the real Wasm or
+// raises its range flag, in every model. A fixed seed: the same programs on every run.
+test('random selects and compares: exact or flagged in every model (fixed seed)', async () => {
+  let seed = 0x5eed1234;
+  const rnd = (n) => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed % n; };
+  const pick = (xs) => xs[rnd(xs.length)];
+  const CONSTS = [-999999, -4096, -100, -7, -1, 0, 1, 3, 7, 9, 10, 100, 4095, 4096, 65535, 999999];
+  const CMPS = ['lt_s', 'le_s', 'gt_s', 'ge_s', 'eq', 'ne', 'lt_u', 'le_u', 'gt_u', 'ge_u'];
+  const gen = (d) => {
+    const k = d <= 0 ? rnd(2) : rnd(8);
+    if (k === 0) return x;
+    if (k === 1) return c(pick(CONSTS));
+    if (k === 2) return [...gen(d - 1), ...gen(d - 1), pick([op.add, op.sub])];
+    if (k === 3) return [...gen(d - 1), ...c(pick([2, 3, -5, 1000])), op.mul];
+    if (k === 4) return [...gen(d - 1), ...c(pick([7, 4095, 10, 1000, -4])), pick([op.and, op.rem_s, op.rem_u, op.shr_s, op.shr_u])];
+    if (k === 5) { const g = gen(d - 1); const lo = pick([0, -7, 1]), hi = pick([9, 100, 4095]); return sel(c(lo), sel(c(hi), g, [...g, ...c(hi), op.gt_s]), [...g, ...c(lo), op.lt_s]); }
+    return sel(gen(d - 1), gen(d - 1), [...gen(d - 1), ...(rnd(2) ? c(pick(CONSTS)) : gen(d - 1)), op[pick(CMPS)]]);
+  };
+  const inputs = [0, 1, -1, 7, -7, 9, 10, 99, 100, 101, 4094, 4095, 4096, -4096, 65535, 333333, -333333, 999999, -999999];
+  let programs = 0, exact = 0, flagged = 0;
+  for (let i = 0; i < 250; i++) {
+    const body = gen(4);
+    const bytes = unary(body);
+    let program;
+    try { program = compileStep(bytes, { exportName: 'f' }); } catch (e) { if (e instanceof UnsupportedError) continue; throw e; }
+    programs++;
+    for (const v of inputs) {
+      const real = await realRun(bytes, v);
+      if (real.trap) continue;
+      const flags = Object.entries(MODELS).map(([m, model]) => {
+        const css = cssEval(program, v, model);
+        if (!css.flagged) assert.equal(css.out, real.value, `program ${i} (${m}) x=${v}: wrong and not flagged`);
+        return css.flagged;
+      });
+      assert.ok(flags.every((f) => f === flags[0]), `program ${i} x=${v}: models disagree on the range flag`);
+      if (flags[0]) flagged++; else exact++;
+    }
+  }
+  assert.ok(programs > 200 && exact > flagged, `${programs} programs, ${exact} exact, ${flagged} flagged`);
+});
+
+// Found by the random test above (seed 31676; the compiler before range narrowing did the same):
+// a select of two constants was f + (t - f) * c; with a constant beyond float32's exact integers,
+// Firefox computed (x & 7) >= 0 ? 5 : 99999999 as 100000000 - 99999992 = 8, small enough to pass
+// every guard.
+test('a select of two constants stays exact when one constant is beyond float32 integers', async () => {
+  await check('(x & 7) >= 0 ? 5 : 99999999', sel(c(5), c(99999999), [...x, ...c(7), op.and, ...c(0), op.ge_s]), SMALL, { mustBeExact: [0, 1, -1, 999999] });
+  await check('x == 0 ? 1 : 536863007', sel(c(1), c(536863007), [...x, op.eqz]), SMALL, { mustBeExact: [0] });
+  await check('x < 0 ? -2147483648 : 7', sel(c(-2147483648), c(7), [...x, ...c(0), op.lt_s]), SMALL, { mustBeExact: [0, 1, 999999] });
+});

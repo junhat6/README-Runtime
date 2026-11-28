@@ -105,6 +105,7 @@ export function buildMachine(program, { init, steps, hold = 0, haltValue = null,
   const stateGuard = (x) => clamp(N(0), sub(absV(x), N(STORED_LIMIT)), N(1));
   const haltValueFlag = (x) => sub(N(1), clamp(N(0), absV(sub(x, N(haltValue))), N(1)));
   const guardCount = { step: 0, halt: 0 };
+  let stepStats = null; // what one step's CSS is made of (the first sub-step of block A)
 
   function compileBlock(count, p) {
     const q = other(p);
@@ -131,6 +132,7 @@ export function buildMachine(program, { init, steps, hold = 0, haltValue = null,
         for (const c of ['k', 'h', 'e', 'f', 'q', 'z']) props.set(outC(c), false);
       }
       guardCount.step = st.guards.length;
+      if (!stepStats) stepStats = { ...st.stats, guards: st.guards.length };
 
       const xNew = V(outX(0));
       const xNews = nexts.map((_, i) => V(outX(i)));
@@ -316,7 +318,7 @@ export function buildMachine(program, { init, steps, hold = 0, haltValue = null,
   return {
     props, root, level, blockSlices, stepMeta,
     steps, stride: blockStride, blocks, fullBlocks, tailSteps, selectionMode,
-    T, hold, init, haltKind, haltValue, guardCount,
+    T, hold, init, haltKind, haltValue, guardCount, stepStats,
     out, select, display, viewProps, viewRanges,
     K, initValues, shown,
     initProp: n('x', 'B'),

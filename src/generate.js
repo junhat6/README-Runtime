@@ -9,7 +9,8 @@ import { CodedError } from './errors.js';
 import { checkWellFormed } from './render/xml.js';
 import { verifyRun, verifyInterpolation } from './verify.js';
 import { TOOL_VERSION } from './version.js';
-import { perfReport, resolveLoops } from './perf.js';
+import { describeNode } from './compiler/ir.js';
+import { perfReport, resolveLoops, PERF_LIMITS } from './perf.js';
 
 export const DEFAULTS = { export: 'step', steps: 120, hold: 12, stepMs: 150, bits: 20, loops: 'auto', altInits: [] };
 export const MAX_ALT_INITS = 16;
@@ -280,5 +281,30 @@ export async function generate(wasmBytes, opts) {
     cycle,
     ...(ui?.info?.interpolation ? { interpolation: { ...ui.info.interpolation, ...(machine.interpolation ? { periodicWrap: machine.interpolation.periodic } : {}) } } : {}),
   };
-  return { svg, verification, machine, program, state, execution, layout, ui: ui?.info ?? null, uiInputs: ui?.inputs ?? [], perf: perfReport(o, svg) };
+  // what one step's CSS is made of (cards[].step): shared values copied into every use because
+  // they may exceed ±999,999 for some state (the largest, as expressions of the state), per-bit
+  // and/or/xor, range guards; and a warning when one step is large (no config fixes that)
+  const perf = perfReport(o, svg);
+  const ss = machine.stepStats;
+  const step = ss && {
+    bytes: perf.report.css.step,
+    copies: perf.report.css.stepCopies,
+    guards: ss.guards,
+    bitwise: ss.bitwise,
+    copiedBytes: ss.copiedBytes,
+    wideValues: ss.unstorable.length,
+    widest: ss.unstorable.slice(0, 5).map((u) => ({ expr: describeNode(u.node, program.stateNames ?? null), range: [u.range.lo, u.range.hi], uses: u.uses, bytes: u.bytes })),
+  };
+  if (step && step.bytes > PERF_LIMITS.stepBytes) {
+    const kB = (n) => `${(n / 1024).toFixed(1)} kB`;
+    const why = [
+      step.wideValues ? `${step.wideValues} shared value${step.wideValues > 1 ? 's' : ''} that may exceed ±999,999 for some state ${step.wideValues > 1 ? 'are' : 'is'} copied into each use (largest: ${step.widest[0].expr}, ${step.widest[0].uses} uses, ${kB(step.widest[0].bytes)})` : '',
+      step.bitwise ? `${step.bitwise} and/or/xor of two values (or with a constant other than a 2^k-1 mask) ${step.bitwise > 1 ? 'expand' : 'expands'} into one term per bit` : '',
+    ].filter(Boolean).join('; ');
+    step.warnings = [{
+      code: 'STEP_LARGE_CSS',
+      message: `one step is ${kB(step.bytes)} of CSS, written ${step.copies} times (${kB(step.bytes * step.copies)} of the ${kB(perf.report.bytes)} file) and evaluated for each step by the first render${why ? `: ${why}` : ''}. Bound values before computing with them (x & 4095, x % n, x < 0 ? 0 : x > 4095 ? 4095 : x) and keep and/or/xor to a value and a mask`,
+    }];
+  }
+  return { svg, verification, machine, program, state, execution, layout, ui: ui?.info ?? null, uiInputs: ui?.inputs ?? [], step, perf };
 }

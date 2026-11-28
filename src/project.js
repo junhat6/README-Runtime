@@ -300,7 +300,7 @@ export async function build(configPath, { only = [], force = false, log = consol
     const embed = [`![${card.name}](${card.out})`, ...altInitEmbeds(card.options).map((a) => `![${card.name} from ${a.label}](${card.out}?${a.id}#${a.id})`)];
     // layout warnings (#11) come with the card that was generated, next to the perf ones
     const warnings = [...perf.warnings, ...(lastGen?.layout?.warnings ?? [])];
-    results.push({ name: card.name, build: buildState, card: cardState, out: card.out, summary, reason, ...(lastGen ? { steps: lastGen.verification.endAt, end: lastGen.verification.trace.end, execution: lastGen.execution, ui: lastGen.ui, ...(lastGen.layout ? { layout: lastGen.layout } : {}), ...(lastGen.state ? { state: lastGen.state } : {}) } : {}), perf: perf.report, ...(warnings.length ? { warnings } : {}), embed });
+    results.push({ name: card.name, build: buildState, card: cardState, out: card.out, summary, reason, ...(lastGen ? { steps: lastGen.verification.endAt, end: lastGen.verification.trace.end, execution: lastGen.execution, ui: lastGen.ui, ...(lastGen.layout ? { layout: lastGen.layout } : {}), ...(lastGen.state ? { state: lastGen.state } : {}), ...(lastGen.step ? { step: lastGen.step } : {}) } : {}), perf: perf.report, ...(warnings.length ? { warnings } : {}), embed });
     log(`${card.name}: wasm ${buildState === 'none' ? 'prebuilt' : buildState === 'cached' ? 'up to date (sources unchanged)' : 'rebuilt'} · card ${cardState === 'cached' ? 'up to date' : cardState === 'unchanged' ? 'regenerated (identical)' : `written ${card.out}`}${summary ? ` · ${summary}` : ''}`);
     for (const w of warnings) log(`${card.name}: warning ${w.code}: ${w.message} (fix: ${JSON.stringify(w.fix)} in ${CONFIG_FILE})`);
   }

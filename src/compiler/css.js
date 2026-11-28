@@ -10,7 +10,7 @@
 // model and the build compares every model against the real WebAssembly engine.
 
 import { topoOrder } from './ir.js';
-import { transfer, interval, analyzeRanges } from './range.js';
+import { transfer, interval, analyzeRanges, selectRange } from './range.js';
 
 export const STORED_LIMIT = 999999;
 // Inline (unstored) values: float32 represents every integer with |v| <= 2^24 exactly, so a
@@ -270,8 +270,13 @@ function template(node, inputAst) {
     case 'le_u': return sub(N(1), ltU(B, a, A));
     case 'ge_u': return sub(N(1), ltU(A, b, B));
     case 'select': {
+      // f + (t - f) * c saves a product, but only while f and t - f are exact in float32
+      // (Firefox): with 99999999 in one arm, choosing the other gave 1e8 - 99999992 = 8, a small
+      // wrong value no guard catches. t * c + f * (1 - c) is exact for the chosen arm (the other
+      // is multiplied by 0) and large for a large one.
       const t = cv(b), f = cv(c);
-      if (t !== undefined && f !== undefined) return add(N(f), mul(N(t - f), A));
+      const small = (v) => v !== undefined && Math.abs(v) <= DIVISION_OPERAND_LIMIT;
+      if (small(t) && small(f)) return add(N(f), mul(N(t - f), A));
       return add(mul(B, A), mul(C, sub(N(1), A)));
     }
     case 'land': return mul(A, B);
@@ -423,6 +428,40 @@ export function translate(roots, inputAst, { tempPrefix = 'rr-t', inputRange = n
       temp.set(best.id, `${tempPrefix}${tempCount++}`);
     }
   }
+  // What makes this CSS large (build --json cards[].step, PERF_LARGE_STEP), with the final
+  // temporaries: how often each value's text occurs. A shared value that may exceed
+  // STORED_LIMIT for some input is copied into every use; and/or/xor of two values (or with a
+  // constant that is not a 2^k-1 / -2^k mask) expand into one term per bit.
+  const occurs = new Map();
+  for (const r of roots) occurs.set(r.node.id, (occurs.get(r.node.id) ?? 0) + 1);
+  for (let i = order.length - 1; i >= 0; i--) {
+    const n = order[i];
+    const mult = temp.has(n.id) ? 1 : occurs.get(n.id) ?? 0;
+    if (mult) forEachRef(tmpl.get(n.id), (c) => occurs.set(c.id, (occurs.get(c.id) ?? 0) + mult));
+  }
+  const textSize = new Map();
+  for (const n of order) {
+    let sz = ownSize(tmpl.get(n.id));
+    forEachRef(tmpl.get(n.id), (c) => { sz += temp.has(c.id) ? temp.get(c.id).length + 8 : textSize.get(c.id); });
+    textSize.set(n.id, sz);
+  }
+  let copiedBytes = 0;
+  const unstorable = [];
+  for (const n of order) {
+    const k = occurs.get(n.id) ?? 0;
+    if (isLeaf(n) || temp.has(n.id) || k < 2) continue;
+    copiedBytes += ownSize(tmpl.get(n.id)) * (k - 1);
+    if (!storable(n) && size.get(n.id) > TEMP_MIN_SIZE) unstorable.push({ node: n, uses: k, bytes: textSize.get(n.id) * (k - 1), range: unclamped.get(n.id) });
+  }
+  unstorable.sort((a, b) => b.bytes - a.bytes);
+  const perBit = (n) => {
+    if (n.op !== 'and' && n.op !== 'or' && n.op !== 'xor') return false;
+    const [x, y] = n.args, k = constOf(y);
+    if (x.bool || (k === undefined && y.bool) || (n.op === 'xor' && k === -1)) return false;
+    return !(k !== undefined && isMask(k));
+  };
+  const stats = { copiedBytes, unstorable, bitwise: order.filter(perBit).length };
+
   // Resolve templates into concrete ASTs (refs to temps become var(), others inline).
   const resolved = new Map();
   const resolve = (ast) => {
@@ -466,7 +505,8 @@ export function translate(roots, inputAst, { tempPrefix = 'rr-t', inputRange = n
     const consumer = consumerLimits(order);
     for (const n of order) {
       const args = n.args.map((a) => R.get(a.id));
-      let r = n.op === 'input' ? interval(inputRange.lo, inputRange.hi) : transfer(n, ...args);
+      let r = n.op === 'input' ? interval(inputRange.lo, inputRange.hi)
+        : n.op === 'select' ? selectRange(n, (m) => R.get(m.id)) : transfer(n, ...args);
       if (!isLeaf(n)) {
         const stored = temp.has(n.id);
         const limit = stored ? STORED_LIMIT : (consumer.get(n.id) ?? INLINE_LIMIT);
@@ -490,7 +530,7 @@ export function translate(roots, inputAst, { tempPrefix = 'rr-t', inputRange = n
       R.set(n.id, r);
     }
   }
-  return { defs, temps, guards };
+  return { defs, temps, guards, stats };
 }
 
 // ---------------------------------------------------------------------------------------

@@ -39,7 +39,8 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
 3. `logic.ts`: `step(s: i32): i32` advances one i32 state; each `view_<v>(s: i32): i32` is a value the
    UI uses (list it in `ui.views`). No loops, memory, floats or i64; keep every value within ±999,999.
    A view's range is derived from its code for every state (not only those the run reaches), so a
-   view that switches markup must bound itself: `s < 32 ? 0 : 1`, `x % 4`, not `s / 32`.
+   view that switches markup must bound itself: `s < 32 ? 0 : 1`, `x % 4`, `x > 3 ? 3 : x < 0 ? 0 : x`,
+   not `s / 32`.
    A state of several values needs no bit packing: list the names in order in `"state"` and
    give `"init"` as an object (`"state": ["x", "y"], "init": {"x": 3, "y": 5}`; the order is the
    array's, so tools that sort JSON keys cannot change it). Either `"export": "step"` is a
@@ -57,8 +58,13 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    state cannot be stored in a property, so it is copied into every expression that uses it, and
    `and`/`or`/`xor` of two non-constant values expand to one term per bit (about 23). Every state
    value can be anything within ±999,999 (an edited `init`), so bound a value before you compute
-   with it: a mask (`x & 4095`) or `%` by a constant narrows its range; a comparison or a clamp
-   (`x < 0 ? 0 : x`) does not.
+   with it: a mask (`x & 4095`), `%` by a constant, or a clamp or min/max
+   (`x < 0 ? 0 : x > 4095 ? 4095 : x`; the arm a condition picks is narrowed by it) bounds its
+   range. `build --json` returns `cards[].perf.css` (bytes of one `step` and its `stepCopies`, the
+   `display`, the `root`) and, for a card it generates, `cards[].step`: the shared values copied
+   into each use because they may exceed ±999,999 (`widest[].expr` in terms of the state, `range`,
+   `uses`), `bitwise` (per-bit and/or/xor) and `guards`; `STEP_LARGE_CSS` in `step.warnings` when
+   one step is above 50 kB.
 4. `demo.tsx`: render the project's own components with props computed from the views. Numbers in
    style values or text may be any `a*view + b`; anything else (class names, texts, whether an element
    exists) needs a view with at most 64 values. Give the root element an inline width/height in px.

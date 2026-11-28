@@ -97,12 +97,121 @@ export function transfer(n, A, B, C) {
   }
 }
 
+// ---------------------------------------------------------------------------------------
+// Narrowing through conditions: select(c, t, f) is t where c holds and f where it does not, so
+// `x < 0 ? 0 : x` cannot be negative and `x > 4095 ? 4095 : x` cannot exceed 4095. Plain
+// interval analysis forgets the condition (the hull of both arms), so a clamped value looked as
+// wide as before and could not be stored (t-rex-runner: CSS copied into every use, 4 MB).
+//
+// Why it is sound: ranges only matter for runs in which no guard fires (a fired guard shows OUT
+// OF RANGE whatever the values). In those runs every value is an exact integer below 2^24, so
+// the CSS computes each comparison exactly (clamp(0, b - a, 1), ...) and select yields exactly the
+// chosen arm (t*c + f*(1 - c) with c = 0 or 1); the condition then holds for the operand values
+// of the chosen arm. Unsigned comparisons are read as signed ones only where that agrees for
+// such values (both operands non-negative, or a non-negative constant bound).
+
+const meet = (a, b) => {
+  if (!a || !b) return null;
+  const lo = Math.max(a.lo, b.lo), hi = Math.min(a.hi, b.hi);
+  return lo <= hi ? { lo, hi } : null;
+};
+const join = (a, b) => (!a ? b : !b ? a : hull(a, b));
+// an interval that may be empty (null): a constraint that cannot hold
+const span = (lo, hi) => (lo <= hi ? { lo: cap(lo), hi: cap(hi) } : null);
+const UNSIGNED = { lt_u: 'lt', le_u: 'le', gt_u: 'gt', ge_u: 'ge' };
+const SIGNED = { lt_s: 'lt', le_s: 'le', gt_s: 'gt', ge_s: 'ge', eq: 'eq', ne: 'ne' };
+
+// What condition `cond` being true (or false) says about its operands: [node, interval] pairs.
+function constraints(cond, truth, rangeOf, out = []) {
+  if (cond.op === 'lnot') return constraints(cond.args[0], !truth, rangeOf, out);
+  if (cond.op === 'land' || cond.op === 'lor') {
+    // a conjunction that holds (a disjunction that fails) constrains both sides
+    if ((cond.op === 'land') === truth) for (const c of cond.args) constraints(c, truth, rangeOf, out);
+    return out;
+  }
+  let rel = SIGNED[cond.op] ?? UNSIGNED[cond.op];
+  if (!rel && cond.op !== 'eqz') return out;
+  let [a, b] = cond.op === 'eqz' ? [cond.args[0], null] : cond.args;
+  if (cond.op === 'eqz') rel = 'eq';
+  let A = rangeOf(a), B = b ? rangeOf(b) : I(0, 0);
+  // a > b is b < a; then a false condition is the opposite true one
+  if (rel === 'gt' || rel === 'ge') { [a, b, A, B] = [b, a, B, A]; rel = rel === 'gt' ? 'lt' : 'le'; }
+  if (!truth) {
+    if (rel === 'lt') { [a, b, A, B] = [b, a, B, A]; rel = 'le'; } // !(a < b)  is  b <= a
+    else if (rel === 'le') { [a, b, A, B] = [b, a, B, A]; rel = 'lt'; } // !(a <= b) is  b < a
+    else rel = rel === 'eq' ? 'ne' : 'eq';
+  }
+  const put = (n, r) => { if (n && n.op !== 'const') out.push([n, r]); };
+  if (UNSIGNED[cond.op] && !(A.lo >= 0 && B.lo >= 0)) {
+    // u(x) = x for x >= 0 and x + 2^32 for x < 0: only a bound by a non-negative constant says
+    // something about a possibly negative operand (a <u k: 0 <= a < k)
+    const k = (n, R) => (n && n.op === 'const' && R.lo >= 0 ? R.lo : null);
+    if (k(b, B) !== null) put(a, span(0, rel === 'lt' ? k(b, B) - 1 : k(b, B)));
+    return out;
+  }
+  if (rel === 'lt') { put(a, span(-BIG, B.hi - 1)); put(b, span(A.lo + 1, BIG)); }
+  else if (rel === 'le') { put(a, span(-BIG, B.hi)); put(b, span(A.lo, BIG)); }
+  else if (rel === 'eq') { put(a, B); put(b, A); }
+  else {
+    // a != v trims v off the ends of a's range
+    const trim = (R, v) => (R.lo === v ? span(v + 1, R.hi) : R.hi === v ? span(R.lo, v - 1) : R);
+    if (B.lo === B.hi) put(a, trim(A, B.lo));
+    if (A.lo === A.hi) put(b, trim(B, A.lo));
+  }
+  return out;
+}
+
+// Re-evaluated levels below an arm, and nodes per arm; deeper or further nodes keep their
+// plain ranges (sound, only less narrow), which bounds the cost of each select.
+const NARROW_DEPTH = 6;
+const NARROW_BUDGET = 160;
+
+// The range of node x where the constraints hold; null when they cannot all hold (the arm is
+// never chosen).
+function rangeUnder(x, cons, rangeOf) {
+  if (!cons.length) return rangeOf(x);
+  const limit = new Map();
+  for (const [n, r] of cons) {
+    const m = meet(limit.has(n.id) ? limit.get(n.id) : rangeOf(n), r);
+    if (!m) return null;
+    limit.set(n.id, m);
+  }
+  const memo = new Map();
+  let visits = 0;
+  const ev = (n, depth) => {
+    if (memo.has(n.id)) return memo.get(n.id);
+    let r;
+    if (n.op === 'const' || n.op === 'input' || depth >= NARROW_DEPTH || ++visits > NARROW_BUDGET) r = rangeOf(n);
+    else {
+      const sub = (m) => ev(m, depth + 1);
+      const args = n.args.map(sub);
+      if (args.includes(null)) r = null;
+      else if (args.every((a, i) => a === rangeOf(n.args[i]))) r = rangeOf(n);
+      else r = n.op === 'select' ? selectRange(n, sub) : transfer(n, ...args);
+    }
+    if (r && limit.has(n.id)) r = meet(r, limit.get(n.id));
+    memo.set(n.id, r);
+    return r;
+  };
+  return ev(x, 0);
+}
+
+// select(c, t, f) given the ranges of the other nodes (rangeOf): never wider than the hull.
+export function selectRange(n, rangeOf) {
+  const [c, t, f] = n.args;
+  const plain = hull(rangeOf(t), rangeOf(f));
+  const r = join(rangeUnder(t, constraints(c, true, rangeOf), rangeOf), rangeUnder(f, constraints(c, false, rangeOf), rangeOf));
+  return (r && meet(r, plain)) ?? plain;
+}
+
 // roots: IR nodes; inputRange: { lo, hi } for every IR input.
 export function analyzeRanges(roots, inputRange) {
   const ranges = new Map();
+  const rangeOf = (m) => ranges.get(m.id);
   for (const n of topoOrder(roots)) {
     if (n.op === 'input') { ranges.set(n.id, I(inputRange.lo, inputRange.hi)); continue; }
-    const [A, B, C] = n.args.map((a) => ranges.get(a.id));
+    if (n.op === 'select') { ranges.set(n.id, selectRange(n, rangeOf)); continue; }
+    const [A, B, C] = n.args.map(rangeOf);
     ranges.set(n.id, transfer(n, A, B, C));
   }
   return ranges;

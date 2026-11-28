@@ -24,7 +24,19 @@ export const PERF_LIMITS = {
   // (bench/results/state.json): Chromium style 19 ms/s for one value, 35 for four, 54 for eight;
   // showing eight numbers of one value costs as much as one (bench/results/state-control.json)
   selectionTerms: 1203,
+  // CSS of one step (STEP_LARGE_CSS): written into the file twice (2 x stepsPerLevel above 400
+  // steps) and evaluated for each step by the first render. t-rex-runner: 1.26 MB at first, 38 kB
+  stepBytes: 50000,
 };
+
+// Bytes of the rule "<selector>{...}" at the start of a line (rule bodies hold declarations
+// only: no braces).
+function ruleBytes(svg, selector) {
+  const i = svg.indexOf(`\n${selector}{`);
+  if (i < 0) return 0;
+  const j = svg.indexOf('}', i);
+  return Buffer.byteLength(svg.slice(i + 1, j + 1));
+}
 
 export function perfReport(o, svg) {
   const display = svg.slice(svg.indexOf('<g class="C">'));
@@ -52,6 +64,11 @@ export function perfReport(o, svg) {
     selectionTerms,
     bytes: Buffer.byteLength(svg), gzipBytes: zlib.gzipSync(svg, { level: 9 }).length,
   };
+  // where the bytes are: the step function (.A/.B/.T, every copy), the display (.D: the shown
+  // state and the views, on every step) and the initial state (.R)
+  const stepCopies = 2 * stepsPerLevel + (o.steps % stepsPerLevel);
+  const stepTotal = ruleBytes(svg, '.A') + ruleBytes(svg, '.B') + ruleBytes(svg, '.T');
+  report.css = { step: Math.round(stepTotal / stepCopies), stepCopies, display: ruleBytes(svg, '.D'), root: ruleBytes(svg, '.R') };
   const warnings = [];
   const large = displayElements > PERF_LIMITS.displayElements || containerRules > PERF_LIMITS.containerRules;
   // one stepMs that both clock warnings agree on, and one steps that both step-count ones do
