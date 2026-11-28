@@ -68,7 +68,7 @@ npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.gz in
 
 既存の React コンポーネントを使うカードは、`analyze` で再利用できる部品を調べ、`init --ui <file>#<Export>` で雛形（`logic.ts` と `demo.tsx`）を作ってから `build` します（手順は [`AGENTS.md`](AGENTS.md)）。
 
-Canvas に描くプロジェクト（React のない素の JS を含む）では、`analyze` が描画するファイルと、使う 2D コンテキストの命令を `canvas[]` に挙げます。描画コードは、呼び出しを記録する代役のコンテキストでビルド時に実行し、記録を要素に変えれば無変更で再利用できます（デモ部品を書いてから `init --ui <そのファイル>`。手順は AGENTS.md の "Canvas drawing"、例は [air-drawing](examples/air-drawing/README.md) と [t-rex-runner](https://github.com/otonasi-muonn/t-rex-runner/tree/dev/readme-runtime-integration)）。画素を読む命令（`getImageData`・`toDataURL`）と WebGL は記録できません。
+Canvas に描くプロジェクト（React のない素の JS を含む）では、`analyze` が描画するファイルと、使う 2D コンテキストの命令を `canvas[]` に挙げます。描画コードは、呼び出しを記録する代役のコンテキストでビルド時に実行し、記録を要素に変えれば無変更で再利用できます（デモ部品を書いてから `init --ui <そのファイル>`。手順は AGENTS.md の "Canvas drawing"、例は [air-drawing](examples/air-drawing/README.md) と [t-rex-runner](https://github.com/otonasi-muonn/t-rex-runner/tree/dev/readme-runtime-integration)）。画素を読む命令（`getImageData`・`toDataURL`）と WebGL は記録できません。PixiJS などの描画ライブラリを経由する描画（同名のメソッドを持つ）は、2D コンテキストと区別して「未確認」と報告します。
 
 ### 複数の値を持つ状態（ビットパッキング不要）
 
@@ -213,7 +213,7 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 4. 区間解析で、CSS で正確に表せない値になりうる箇所を見つけ、そこに範囲ガードを入れます。ガードが働くと、そのステップで `OUT OF RANGE` と表示して止まります。条件分岐（`select`）の値は、選ばれる側の腕を条件で絞って求めます（`x < 0 ? 0 : x > 4095 ? 4095 : x` は 0〜4095。ガードが働かない実行では比較も選択も正確に計算されるため）。
 5. アニメーションする時計 `--rt` は、最も内側の表示部分だけにあり、書き出された状態から何ステップ目を表示するかを選びます（長い実行や複数値の状態では、2の冪ブロックによる2次元因数分解で選択式の評価負荷とサイズを抑えます）。時計が進んでも、実行全体（入れ子の段）は計算し直されません。
 
-既存 UI のカードでは、デモの TSX を esbuild で束ね、React の `renderToStaticMarkup` で静的 HTML にします。view 値を変えて何度か描画し、出力の違いから束縛を推定します（style の数値は `calc(var(--view) * a + b)`、テキスト中の数値は CSS カウンタ、クラス名・文言・要素の有無の違いは値ごとの変種を `@container style(--view: k)` で切り替え。同じ表示になる値どうしは1つの変種を共有し、変種どうしで共通の親要素と前後の子要素は変種の外に1つだけ残します）。推定したテンプレートは、実行中のすべての状態でコンポーネントの直接描画と一致することを確かめてから出力します。さらに `"interpolate": true` を指定すると、テキストのカウンタ・`@container` の切り替え・整数専用プロパティ（`z-index` や `grid-*`）・`halt`/`hold`/`trap` の停止境界は離散のまま保ちつつ、位置や `transform` などの連続スタイル束縛だけを次ステップの view 値へ向かってサブステップ補間します。
+既存 UI のカードでは、デモの TSX を esbuild で束ね、React の `renderToStaticMarkup` で静的 HTML にします。view 値を変えて何度か描画し、出力の違いから束縛を推定します（style の数値は `calc(var(--view) * a + b)`、SVG の座標・寸法などの属性の数値は同名の CSS プロパティ、テキスト中の数値は CSS カウンタ（ゼロ埋めは桁ごと）、クラス名・文言・要素の有無の違いは値ごとの変種を `@container style(--view: k)` で切り替え。同じ表示になる値どうしは1つの変種を共有し、変種どうしで共通の親要素と前後の子要素は変種の外に1つだけ残します。SVG の中の変種は `<g>` で包みます）。部品が import した画像は data URI として埋め込みます。推定したテンプレートは、実行中のすべての状態でコンポーネントの直接描画と一致することを確かめてから出力します。さらに `"interpolate": true` を指定すると、テキストのカウンタ・`@container` の切り替え・整数専用プロパティ（`z-index` や `grid-*`）・`halt`/`hold`/`trap` の停止境界は離散のまま保ちつつ、位置や `transform` などの連続スタイル束縛だけを次ステップの view 値へ向かってサブステップ補間します。
 
 ## ほかの例
 

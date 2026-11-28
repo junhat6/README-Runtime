@@ -81,21 +81,31 @@ const ONLY_2D = new Set(['drawImage', 'fillRect', 'strokeRect', 'clearRect', 'fi
 // results a recording context cannot give: pixels
 const PIXEL_READS = ['getImageData', 'toDataURL', 'toBlob'];
 
+// Drawing libraries whose objects have the same path methods (PixiJS's Graphics has moveTo,
+// quadraticCurveTo, fill...): in a file that imports one, those calls are no evidence of a 2D context.
+const DRAWING_LIBRARIES = /(?:from\s*|require\(\s*)['"](pixi\.js|@pixi\/[\w-]+|three|konva|paper|phaser|kaplay|p5|fabric)['"]/g;
+
 export function canvasUse(src) {
   const contexts = new Set();
   for (const m of src.matchAll(/getContext\(\s*['"`]([\w-]+)['"`]/g)) contexts.add(m[1] === 'experimental-webgl' ? 'webgl' : m[1]);
   if (/\b(?:Offscreen)?CanvasRenderingContext2D\b/.test(src)) contexts.add('2d');
   const counts = new Map();
   for (const m of src.matchAll(/\.([A-Za-z]\w*)\s*\(/g)) if (CONTEXT_2D_METHODS.has(m[1])) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
-  if ([...counts.keys()].some((k) => ONLY_2D.has(k))) contexts.add('2d');
+  const libraries = [...new Set([...src.matchAll(DRAWING_LIBRARIES)].map((m) => m[1]))];
+  const only2d = [...counts.keys()].some((k) => ONLY_2D.has(k));
+  if (only2d && !libraries.length) contexts.add('2d');
+  const library = !contexts.size && only2d && libraries.length;
+  if (library) libraries.forEach((l) => contexts.add(l));
   if (!contexts.size) return null;
-  const calls = contexts.has('2d') ? Object.fromEntries([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) : {};
+  const calls = contexts.has('2d') || library ? Object.fromEntries([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) : {};
   const pixels = PIXEL_READS.filter((k) => calls[k]);
-  const reuse = !contexts.has('2d')
-    ? `no: a ${[...contexts].join('/')} context draws pixels; only 2D drawing calls can be recorded and turned into markup`
-    : pixels.length
-      ? `partly: the drawing calls can be recorded at build time and rendered as elements, but ${pixels.join(', ')} ${pixels.length > 1 ? 'need' : 'needs'} real pixels, which a recording context does not have`
-      : 'with an adapter: run the drawing code at build time against a context that records these calls, and render them as elements';
+  const reuse = library
+    ? `unknown: the drawing calls go to ${libraries.join('/')} objects, not a 2D context; a stand-in for that API could record them like a 2D context's (not tried)`
+    : !contexts.has('2d')
+      ? `no: a ${[...contexts].join('/')} context draws pixels; only 2D drawing calls can be recorded and turned into markup`
+      : pixels.length
+        ? `partly: the drawing calls can be recorded at build time and rendered as elements, but ${pixels.join(', ')} ${pixels.length > 1 ? 'need' : 'needs'} real pixels, which a recording context does not have`
+        : 'with an adapter: run the drawing code at build time against a context that records these calls, and render them as elements';
   return { contexts: [...contexts].sort(), calls, reuse };
 }
 
@@ -286,7 +296,11 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
       `readme-runtime init --ui ${demo} --name demo --json (keeps your demo.tsx; adds logic.ts for the state, the card and the CI workflow)`,
     );
   } else {
-    report.nextSteps.push('nothing to reuse found: no React component renders, no file draws on a 2D canvas and no .wasm exports a step function. A card needs a step function compiled to WebAssembly (any language; AGENTS.md, README "使い方"): readme-runtime init --wasm <file.wasm> --json');
+    // drawing through a library (PixiJS, three.js...): say so instead of "nothing to reuse"
+    const libs = report.canvas.filter((c) => /^unknown:/.test(c.reuse));
+    report.nextSteps.push(libs.length
+      ? `${libs.slice(0, 3).map((c) => c.file).join(', ')} ${libs.length > 1 ? 'draw' : 'draws'} through ${[...new Set(libs.flatMap((c) => c.contexts))].join('/')}, not a 2D context: a demo component would need a stand-in for that library's drawing API that records the calls (as AGENTS.md "Canvas drawing" does for a 2D context; not tried), or a component that draws the same picture as markup. No React component renders here and no .wasm exports a step function`
+      : 'nothing to reuse found: no React component renders, no file draws on a 2D canvas and no .wasm exports a step function. A card needs a step function compiled to WebAssembly (any language; AGENTS.md, README "使い方"): readme-runtime init --wasm <file.wasm> --json');
     return report;
   }
   report.nextSteps.push('readme-runtime build --json', 'readme-runtime check --json');

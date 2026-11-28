@@ -199,17 +199,20 @@ test('analyze: a plain script game that draws on a canvas gets the recording-con
   fs.writeFileSync(path.join(dir, 'gl.js'), 'const gl = document.querySelector("canvas").getContext("webgl2");\ngl.clear(0);\n');
   fs.writeFileSync(path.join(dir, 'pixels.js'), 'export const read = (ctx) => ctx.getImageData(0, 0, 1, 1);\n');
   fs.writeFileSync(path.join(dir, 'zeros.js'), 'export const zeros = (n) => new Array(n).fill(0);\n'); // not a canvas
+  // PixiJS's Graphics has quadraticCurveTo too (Code-Grimoire): not a 2D context
+  fs.writeFileSync(path.join(dir, 'edge.ts'), "import { Graphics } from 'pixi.js';\nexport function edge(g: Graphics) { g.moveTo(0, 0); g.quadraticCurveTo(1, 1, 2, 2); g.stroke(); }\n");
   const a = run(['analyze'], dir);
   assert.equal(a.status, 0);
   assert.ok(!a.stderr.includes('DEP0190'), a.stderr); // Node 24 warned on every analyze (Windows)
-  assert.deepEqual(a.json.canvas.map((c) => [c.file, c.contexts]), [['dot.js', ['2d']], ['gl.js', ['webgl2']], ['index.js', ['2d']], ['pixels.js', ['2d']]]);
+  assert.deepEqual(a.json.canvas.map((c) => [c.file, c.contexts]), [['dot.js', ['2d']], ['edge.ts', ['pixi.js']], ['gl.js', ['webgl2']], ['index.js', ['2d']], ['pixels.js', ['2d']]]);
+  assert.match(a.json.canvas[1].reuse, /^unknown: the drawing calls go to pixi\.js objects, not a 2D context/);
   const by = (f) => a.json.canvas.find((c) => c.file === f);
   assert.deepEqual(by('index.js').calls, { clearRect: 1, drawImage: 1, restore: 1, save: 1 });
   assert.match(by('index.js').reuse, /^with an adapter: /);
   assert.deepEqual(by('dot.js').calls, { arc: 1, beginPath: 1, fill: 1 });
   assert.match(by('gl.js').reuse, /^no: a webgl2 context draws pixels/);
   assert.match(by('pixels.js').reuse, /^partly: .*getImageData needs real pixels/);
-  assert.equal(a.json.summary.canvasFiles, 4);
+  assert.equal(a.json.summary.canvasFiles, 5);
   const demo = 'readme-runtime/demo/demo/demo.tsx';
   assert.match(a.json.nextSteps[0], /^index\.js draws on a 2D canvas \(clearRect x1, drawImage x1, restore x1, save x1\): .*AGENTS\.md, "Canvas drawing"/);
   assert.ok(a.json.nextSteps[1].startsWith(`readme-runtime init --ui ${demo} --name demo --json`), a.json.nextSteps[1]);

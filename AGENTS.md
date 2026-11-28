@@ -30,7 +30,8 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    without props; `needs props` ones need values from the demo. `exports[].name` is what to put
    after `#` (`default` for a default export). Files that draw on a canvas, plain scripts
    included, are listed in `canvas[]` (`contexts`, the 2D `calls` they make, `reuse`): see
-   "Canvas drawing" below.
+   "Canvas drawing" below. Calls on a drawing library's objects (pixi.js, three, konva...) are
+   reported with that library as the context and `reuse: "unknown: ..."` (not a 2D context).
 2. `init --ui` creates `readme-runtime/demo/<name>/logic.ts` (AssemblyScript) and `demo.tsx`, and a
    card in `readme-runtime.json` (tsconfig and Tailwind entry CSS are detected; `--tsconfig` and
    `--css` override). The scaffold renders the component without props: for one that `analyze`
