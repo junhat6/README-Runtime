@@ -111,7 +111,7 @@ readme-runtime build --json                        # 変更のあったカード
 readme-runtime check --json                        # CI と同じ検査。ファイルは書き換えない
 ```
 
-AI エージェントが、初めて見る既存プロジェクトに導入した実測です。2026-11-23 の3件は `AGENTS.md` を見て導入し、2026-11-24 の2件は表の下の条件で試しました（ここまでは作者の実リポジトリのコピー）。2026-11-28 の1件は外部の OSS（[wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) のフォーク）への導入で、発表用デモの制作を兼ね、README Runtime の内部実装を4か所読んでいます（理由は[導入記録](https://github.com/otonasi-muonn/t-rex-runner/blob/dev/readme-runtime-integration/docs/20261128_readme_runtime_integration.md)）。
+AI エージェントが、初めて見る既存プロジェクトに導入した実測です。2026-11-23 の3件は `AGENTS.md` を見て導入し、2026-11-24 の2件は表の下の条件で試しました（ここまでは作者の実リポジトリのコピー）。2026-11-28 の1件は外部の OSS（[wayou/t-rex-runner](https://github.com/wayou/t-rex-runner) のフォーク）への導入で、発表用デモの制作を兼ね、README Runtime の内部実装を4か所読んでいます（理由は[導入記録](https://github.com/otonasi-muonn/t-rex-runner/blob/dev/readme-runtime-integration/docs/20261128_readme_runtime_integration.md)）。2026-11-29 の1件は、README Runtime の開発者（内部実装を知っている）が、それまでの改善を実在の部品で確かめるために試したもので、初見の導入の実測ではありません。
 
 | エージェント | プロジェクト | 結果 | CLIの実行回数 | 時間 | つまずいた点（→ 対応） |
 |---|---|---|---|---|---|
@@ -121,6 +121,7 @@ AI エージェントが、初めて見る既存プロジェクトに導入し�
 | Codex（2026-11-24、`dc53bcf`） | 2026_PBL（React 19 + Vite + Bun、frontend サブフォルダ） | カード作成、作業ツリーの README に埋め込み | 8（うち失敗1: Bun が `npx` を `bun x` に置き換え、起動前に失敗） | 約19分 | 既存の `TaskItem`・`PraiseModal` と進捗の計算を再利用（進捗表示をアプリと共用の部品に切り出した）。ワークフローがサブフォルダに作られ `bun.lock` を使わない（手で移動・修正）。雛形が props の必要な部品を props なしで描く。日本語のタイトルがヘッダーの情報と重なる。`summary` のサイズが実際より約13%小さい。ブラウザでの確認が、OS の「動きを減らす」設定のため5回失敗（README Runtime の失敗ではない） |
 | Codex（同上） | megalo2026（React + Vite + KAPLAY、pnpm モノレポ） | 同上 | 9（うち失敗1: `UI_BUNDLE`） | 約22分 | `ItemPalette` と、Canvas の描画関数 `drawStagePreview`（Canvas→SVG の記録アダプター経由）を再利用。閲覧時の物理は固定コース用の整数版（21行）で、元の風の関数と 1ステップずつ 431,104 ケースで比較。`UI_BUNDLE`（`react-dom/server`）のヒントが Next.js 向けだけ。参照だけの `tsconfig.json` を検出。ワークフローがサブフォルダに作られる（手で移動）。画像の前処理を `build.inputs` に入れ忘れ（エージェントが記録した追加レビューで発見） |
 | Claude（2026-11-28、`7b22a48`） | t-rex-runner（素の JS + Canvas のゲーム。package.json・React・Wasm なし） | カード作成、フォークの README で3エンジンの表示を確認 | 16（うち失敗2: `UI_TOO_MANY_VARIANTS`） | 約2時間5分（検証・録画・記録を含む） | `analyze` が何も見つけない（→ `canvas[]` と記録用コンテキストへの案内）。描画は `index.js` を無変更で再利用し、ルールは整数版の `logic.ts`（364行）に移植。1つの親に描画を並べて変種が合算・桁の view の値域が負を含む（→ AGENTS.md）。CSS が 4.0 MB（2変数の XOR・OR と、値域の広い中間値の複製。書き方と走行の短縮で 0.44 MB → AGENTS.md）。Node 24 の DEP0190（→ 修正） |
+| Claude（2026-11-29、`62fb643`。開発者による確認） | sagyo-sns の `Dam.tsx`（React 18 + Vite。SVG の部品で、絵は `import` した SVG 素材） | カード作成（隔離した clone。コミット・push なし）、3エンジンで直接描画と 51/51 一致 | 7（`analyze` 1、`init` 1、`build` 4、ブラウザ照合 1。失敗1: `UI_TOO_MANY_VARIANTS`） | 約8分 | `Dam.tsx`・`damState`・素材 SVG・`styles.css` を無変更で再利用し、新規は `demo.tsx` 12行と `logic.ts` 8行。段数・空いた日数・今日の件数の3つの view では1つの `<svg>` の子が同時に増減し 594 通り（→ 診断どおり view を段数1つに絞った。SVG 内の変種の局所化は #12 の残課題）。今回の作業前の版では、clamp で絞った view が `UI_NONLINEAR`、`%` で絞ると SVG 素材の import が原因の `INTERNAL`（XML 検査の誤判定）で、素材も表示されなかった（→ 値域の絞り込み、画像の data URI、XML 検査の修正）。作業後のホストの `tsc -b` と vitest 255件は成功（ホストの `src` は無変更） |
 
 2026-11-24 の2件の条件と結果:
 
