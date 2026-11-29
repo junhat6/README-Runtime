@@ -16,21 +16,24 @@
       "render": "a6d53a6ab2f792bec90f72e8b3bf01581861b0815e4e73c21aa0c64d0a6e8fc9"
     },
     "mockcraft": {
-      "inputs": "52e441ddcb27cd1f387a7661a40e4aba35ba4a2189e8001f1cb794cdcc1c9ac7",
-      "wasm": "c257d18c9edd5c3e6477df556e7b5bee0fd043becf55604605894f0d476ac29a",
-      "out": "c3c7210a27dc60544642a444c51e45ebc2c098bc38a056ee15de8e88bb20ec29",
+      "inputs": "232ed31f9ce86eecd57706386cdc9a9429b7dd4231c61928a6ddf51876f2badf",
+      "wasm": "31d5852ea3b61720de76e53af529f81060c2ef1a4cbac6f127ae6edad7876a8f",
+      "out": "fb95f4a394f60cc6178690befa4c8a16afd4f4d6710768337c70bcc23f02a960",
       "uiInputs": {
-        "examples/mockcraft/demo.tsx": "375d39a247e2ae478be8b27e587ee3cecb50e4bd91a24d6e1e9bdb9c56410658",
+        "examples/mockcraft/editor.tsx": "27fcbb9c358c978929612b4e3ba23ba4010e6dc8198e5ee622562a8f0169e926",
         "examples/mockcraft/tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
         "examples/mockcraft/upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
         "examples/mockcraft/upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "examples/mockcraft/upstream/src/components/ui/Seg.tsx": "6855cf505e7403e06cdb1783059662c74e9d435a06bdba440cf4b24683d3c41c",
+        "examples/mockcraft/upstream/src/components/ui/buttons.tsx": "4dfe5c0a3c415bf190137a14c039cdf4b486905e523875dc8a4bd26ac5dc658f",
         "examples/mockcraft/upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
         "examples/mockcraft/upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
         "examples/mockcraft/upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
         "examples/mockcraft/upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
-        "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
+        "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4",
+        "examples/mockcraft/upstream/src/lib/types.ts": "54922175859a69131cc2fa4262c7aecf8798947530cf4e0a507bf3dd4cfc262b"
       },
-      "render": "a93a7af011ee495c6745a9aabe92b2af451acd943bad7b8097833beab79aff40"
+      "render": "42c585d1d0b83f887059ef55b58226f5403b8dfae1f76c520ca7152ea25d29cc"
     },
     "air-drawing": {
       "inputs": "9609dc09810869fe5392acd99c27632501e80e3f47056069aaa0eb8d6baa0597",
@@ -45,6 +48,42 @@
         "examples/air-drawing/upstream/src/styles.css": "a05f1cd091c2ee7715fecfbb44b3730d1f924c6c96a0cf9bdf537341cdd43161"
       },
       "render": "0fcf0ad3b6f4479b8f280fc6ae89b64f30c99da8c453637405bbccb3e87a4386"
+    },
+    "mockcraft-packed": {
+      "inputs": "52e441ddcb27cd1f387a7661a40e4aba35ba4a2189e8001f1cb794cdcc1c9ac7",
+      "wasm": "c257d18c9edd5c3e6477df556e7b5bee0fd043becf55604605894f0d476ac29a",
+      "out": "e4337dcc605c257709bf23aab8a0e733456eac0d91db35bfb908d3510f0618c3",
+      "uiInputs": {
+        "examples/mockcraft/demo.tsx": "375d39a247e2ae478be8b27e587ee3cecb50e4bd91a24d6e1e9bdb9c56410658",
+        "examples/mockcraft/tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
+        "examples/mockcraft/upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
+        "examples/mockcraft/upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "examples/mockcraft/upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
+        "examples/mockcraft/upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
+        "examples/mockcraft/upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
+        "examples/mockcraft/upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
+        "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4"
+      },
+      "render": "9637f9edb1b6ff5b177c3ac89871a14293833e82effcb6d793e9814356995fa8"
+    },
+    "mockcraft-interpolated": {
+      "wasm": "31d5852ea3b61720de76e53af529f81060c2ef1a4cbac6f127ae6edad7876a8f",
+      "out": "e16d98e18937ec7a3b41d637c67b638894a4cf4cbfaddef2ef8e446c4669d3a7",
+      "uiInputs": {
+        "examples/mockcraft/editor.tsx": "27fcbb9c358c978929612b4e3ba23ba4010e6dc8198e5ee622562a8f0169e926",
+        "examples/mockcraft/tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
+        "examples/mockcraft/upstream/src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
+        "examples/mockcraft/upstream/src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+        "examples/mockcraft/upstream/src/components/ui/Seg.tsx": "6855cf505e7403e06cdb1783059662c74e9d435a06bdba440cf4b24683d3c41c",
+        "examples/mockcraft/upstream/src/components/ui/buttons.tsx": "4dfe5c0a3c415bf190137a14c039cdf4b486905e523875dc8a4bd26ac5dc658f",
+        "examples/mockcraft/upstream/src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
+        "examples/mockcraft/upstream/src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
+        "examples/mockcraft/upstream/src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",
+        "examples/mockcraft/upstream/src/lib/icons.tsx": "288d28df6b9683782cad221a2c1499dda7dbe8c42aac8a7e225cfc39259219a9",
+        "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4",
+        "examples/mockcraft/upstream/src/lib/types.ts": "54922175859a69131cc2fa4262c7aecf8798947530cf4e0a507bf3dd4cfc262b"
+      },
+      "render": "463b4c19a1bdeb77ca31f7f283f79c88b89d3d7c0a52bdee83cdff5669362501"
     }
   }
 }

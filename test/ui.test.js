@@ -191,17 +191,22 @@ test('numbers inside SVG text become variants of the <text> element, wrapped in 
 
 test('the step clock is the only animation of a card, so "reduce motion" stops all motion', () => {
   // any other animated element in an <img> SVG makes browsers re-rasterize the whole image
-  // every frame: a pulsing dot kept ~20% of a CPU core busy on a static card (bench/)
+  // every frame: a pulsing dot kept ~20% of a CPU core busy on a static card (bench/). A card with
+  // "interpolate" (#4) has exactly one more on purpose, the sub-step clock rrf on .rr-ui, which
+  // repaints every frame (bench/README.md: 4-5 times the CPU of the same card without it).
   for (const f of fs.readdirSync(path.join(root, 'readme-runtime')).filter((x) => x.endsWith('.svg'))) {
     const svg = fs.readFileSync(path.join(root, 'readme-runtime', f), 'utf8');
     // the card's own CSS comes after the project's stylesheet (which may define animations)
     const own = svg.slice(svg.indexOf('.R{\n'));
-    assert.deepEqual([...own.matchAll(/@keyframes (\w+)/g)].map((m) => m[1]), ['rrclk'], f);
-    assert.deepEqual([...own.matchAll(/animation:(?!none)[^;}]*/g)].map((m) => m[0].split(' ')[0]), ['animation:rrclk'], f);
+    const interpolated = own.includes('.rr-ui{animation:rrf ');
+    assert.deepEqual([...own.matchAll(/@keyframes (\w+)/g)].map((m) => m[1]), interpolated ? ['rrclk', 'rrf'] : ['rrclk'], f);
+    assert.deepEqual([...own.matchAll(/animation:(?!none)[^;}]*/g)].map((m) => m[0].split(' ')[0]), interpolated ? ['animation:rrclk', 'animation:rrf'] : ['animation:rrclk'], f);
     // the reduced-motion rule has the same specificity as the clock's, so it must come later
     const clock = own.indexOf('.C{animation:rrclk ');
     const reduce = own.search(/@media \(prefers-reduced-motion:reduce\)\{\.C\{animation:none;/);
     assert.ok(clock >= 0 && reduce > clock, `${f}: the reduced-motion rule must follow .C's animation`);
+    // ... and stops the sub-step clock too, after it
+    if (interpolated) assert.ok(own.search(/@media \(prefers-reduced-motion:reduce\)\{\.C\{animation:none;[^\n]*\.rr-ui\{animation:none!important;transition:none!important;--rf:0\}/) > own.indexOf('.rr-ui{animation:rrf '), `${f}: the reduced-motion rule must stop .rr-ui's sub-step clock`);
     if (svg.includes('class="rr-ui"')) assert.match(svg, /\.rr-ui \*,\.rr-ui \*::before,\.rr-ui \*::after\{animation:none!important;transition:none!important\}/, f);
   }
 });

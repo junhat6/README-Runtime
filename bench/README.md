@@ -2,6 +2,8 @@
 
 README に動くデモを載せるとき、README Runtime のSVGカードと、同じUIを録画したアニメーションWebP・MP4のどちらを選ぶべきかを実測します。目的は README Runtime が勝つ条件と負ける条件を特定することです。
 
+> **測定対象について（2026-11-29 追記）:** このページで「mockcraft カード」「README の mockcraft」と書いた計測は、2026-11-29 まで README の先頭にあったカード（1つの整数の状態、[`examples/mockcraft/logic.ts`](../examples/mockcraft/logic.ts) と [`demo.tsx`](../examples/mockcraft/demo.tsx)。今のルートの `mockcraft-packed`）と、それを同じプロジェクトから作り直したカードの値です。今の先頭カード（5つの値の状態、[`autopilot.ts`](../examples/mockcraft/autopilot.ts) と [`editor.tsx`](../examples/mockcraft/editor.tsx)）は、下の「[公式デモの刷新](#公式デモの刷新2026-11-29)」で旧カードと並べて測り直しました。各節の値を今の先頭カードの値として読まないでください。
+
 ## CSS ランタイムの改善（2026-11-24）
 
 この比較で分かった README Runtime の弱点は、表示中の CPU でした（1コアの 16〜112%、ステップ数に比例）。原因は、時計（表示するステップ）が進むたびに、ブラウザが全ステップ分の入れ子を計算し直していたことです。
@@ -343,6 +345,29 @@ UI の推定は、1つ目の行のうち属性で書ける数値（`transform` �
 | Chromium のスタイル計算 | 13.1 ms/秒 | 13.1 ms/秒 |
 
 この部品では差は計測誤差の範囲（CPU は回ごとに 3.9〜12.3% ばらつく）で、SVG が軽いとは言えない。違いは書き方にある。HTML では円の左上が `cx - r` になり2つの view に依存するので束縛できず（1つの数値は1つの view の一次式）、中心に置いた要素を `translate(-50%, -50%)` でずらす形に直す必要があった。SVG では `cx` と `r` が別の属性なので、React の部品をそのまま使える。
+
+## 公式デモの刷新（2026-11-29）
+
+README の先頭カードを、mockcraft のエディタの部品（ツールバーの `Seg`・`IconButton`・`TextButton`、ページとインスペクターの `ElementView`）を5つの名前つきの状態で動かすカード（`mockcraft`、[`autopilot.ts`](../examples/mockcraft/autopilot.ts)・[`editor.tsx`](../examples/mockcraft/editor.tsx)、119 ステップ＋保持 16、1ステップ 150 ms、無限ループ、800×500）に替えた。補間（`"interpolate": true`）を使うかは、同じカードの補間版（`mockcraft-interpolated`、再生は既定の約1分）と、それまでの先頭カード（1つの整数の状態、160 ステップ、760×450。[`git show c9e8858:readme-runtime/mockcraft.svg`](https://github.com/otonasi-muonn/README-Runtime/blob/c9e8858/readme-runtime/mockcraft.svg)。今の `mockcraft-packed` とは、タイトルとそれで決まるヘッダーの文字位置だけが違う）を同じセッションで並べて測って決めた。
+
+条件: [`demos.mjs`](demos.mjs)（結果: [`results/demos.json`](results/demos.json)）。AMD Ryzen 7 8845HS（16 スレッド）、Windows 11、Playwright 1.65 の Chromium 159・Firefox 159・WebKit 27.2、ヘッドレス、DPR 1。各カードを1枚だけ `<img>` で表示し（`image/svg+xml`、GitHub と同じ CSP、「動きを減らす」は無効）、再生中の 5 秒間の CPU（ブラウザのプロセス全体、1コア＝100%）から同じブラウザの空ページの値を引いた。初回描画は `<img>` を入れてから decode と2フレームまで。毎回ブラウザを起動し直し、カードの順番を回ごとに入れ替えて3回。値は中央値（最小〜最大）。CPU の値はこの1台での計測で、保証値ではない。
+
+| カード | サイズ（raw / gzip） | エンジン | 再生中の CPU | メモリ増 | 初回描画 | Chromium の style / paint（ms/秒） |
+|---|---|---|---|---|---|---|
+| それまでの先頭カード（1つの整数、離散） | 67,640 / 10,749 B | chromium | 7.0 %（6.7〜10.2） | 61 MB | 110 ms（106〜123） | 22.9 / 4.5 |
+| | | firefox | 13.5 %（12.7〜14.8） | 2 MB | 78 ms（75〜94） | – |
+| | | webkit | 10.2 %（9.2〜11.7） | 27 MB | 188 ms（173〜225） | – |
+| `mockcraft`（今の先頭、5つの値、離散） | 90,163 / 14,787 B | chromium | 12.5 %（10.3〜12.6） | 66 MB | 77 ms（74〜82） | 28.7 / 4.9 |
+| | | firefox | 20.8 %（8.9〜25.7） | 9 MB | 49 ms（43〜62） | – |
+| | | webkit | 14.0 %（12.4〜14.5） | 33 MB | 115 ms（106〜130） | – |
+| `mockcraft-interpolated`（同じカードを補間） | 107,060 / 16,397 B | chromium | 49.7 %（43.7〜54.4） | 104 MB | 78 ms（69〜82） | 72.3 / 31.8 |
+| | | firefox | 85.6 %（79.1〜88.5） | 11 MB | 52 ms（48〜63） | – |
+| | | webkit | 66.8 %（61.8〜69.9） | 85 MB | 118 ms（108〜121） | – |
+
+- 今の先頭カードは、それまでの先頭カードより再生中の CPU が 1.4〜1.8 倍（中央値で +3.7〜7.3 ポイント）。表示部分の要素（86 → 135）、毎ステップ選ぶ状態の値（1 → 4）、画像の大きさ（760×450 → 800×500）が増えた。初回描画は、ステップ数が減ったため（160 → 119）短くなった。
+- 補間すると、同じカードで再生中の CPU が 4.0〜4.8 倍になった（画像全体をフレームごとに描き直すため。Chromium の paint は 4.9 → 31.8 ms/秒）。ページを開いている間ずっと動く先頭カードには補間を使わず、補間版は README からリンクするだけにした。
+- 補間版を README に埋め込まなかったもう一つの理由: 閉じた `<details>` の中に置いても、WebKit（Windows の Playwright）は描き続けた（1回の予備計測で 1コアの約 33%。Chromium は 0%、Firefox は約 4%。このリポジトリのスクリプトでは測っていない）。
+- それまでの先頭カードの、録画との比較・長時間の表示・GitHub の本番ページでの再生（このページの上の節）は測り直していない。
 
 ## 条件
 

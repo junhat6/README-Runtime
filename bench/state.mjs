@@ -75,10 +75,11 @@ for (const kind of KINDS) {
     }
   }
 }
-// the real example: one packed integer vs 5 state values, the same UI and views
-for (const [name, dir] of EXAMPLE ? [['mockcraft', ROOT], ['mockcraft-state', path.join(ROOT, 'examples/mockcraft')]] : []) {
+// the real example: one packed integer vs 5 state values, the same UI and views (the packed card,
+// reported as "mockcraft", was the README's first card until 2026-11-29; it is "mockcraft-packed" now)
+for (const [key, name, dir] of EXAMPLE ? [['mockcraft', 'mockcraft-packed', ROOT], ['mockcraft-state', 'mockcraft-state', path.join(ROOT, 'examples/mockcraft')]] : []) {
   const c0 = JSON.parse(fs.readFileSync(path.join(dir, 'readme-runtime.json'), 'utf8')).cards.find((x) => x.name === name);
-  await card(name, fs.readFileSync(path.join(dir, c0.wasm)), { export: c0.export, state: c0.state, init: c0.init, steps: 160, ui: c0.ui, cwd: dir });
+  await card(key, fs.readFileSync(path.join(dir, c0.wasm)), { export: c0.export, state: c0.state, init: c0.init, steps: 160, ui: c0.ui, cwd: dir });
 }
 
 const server = http.createServer((req, res) => {

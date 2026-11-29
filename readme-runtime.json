@@ -1,8 +1,8 @@
 {
   "cards": [
     {
-      "name": "mockcraft",
-      "title": "mockcraft · editor auto-pilot",
+      "name": "mockcraft-packed",
+      "title": "mockcraft · one packed integer",
       "wasm": "examples/mockcraft/logic.wasm",
       "build": {
         "command": "npx asc examples/mockcraft/logic.ts -O3 --runtime stub --noAssert -o examples/mockcraft/logic.wasm",
@@ -27,6 +27,84 @@
           "on": "view_on",
           "sel": "view_sel",
           "hits": "view_hits"
+        },
+        "credit": "UI reused from UIdesign@2f97712 (unchanged)"
+      }
+    },
+    {
+      "name": "mockcraft",
+      "title": "mockcraft · editor auto-pilot",
+      "wasm": "examples/mockcraft/autopilot.wasm",
+      "build": {
+        "command": "npx asc examples/mockcraft/autopilot.ts -O3 --runtime stub --noAssert -o examples/mockcraft/autopilot.wasm",
+        "inputs": [
+          "examples/mockcraft/autopilot.ts"
+        ]
+      },
+      "export": "step",
+      "state": ["x", "y", "right", "down", "hits"],
+      "init": { "x": 1, "y": 1, "right": 1, "down": 1, "hits": 0 },
+      "altInits": [
+        { "x": 12, "y": 0, "right": 0, "down": 1, "hits": 0 },
+        { "x": 20, "y": 9, "right": 1, "down": 0, "hits": 21 }
+      ],
+      "steps": 119,
+      "stepMs": 150,
+      "hold": 16,
+      "loops": "infinite",
+      "layout": {
+        "aspect": "16:10",
+        "width": 800
+      },
+      "ui": {
+        "entry": "examples/mockcraft/editor.tsx",
+        "tsconfig": "examples/mockcraft/tsconfig.json",
+        "css": [
+          "examples/mockcraft/upstream/src/app/globals.css"
+        ],
+        "views": {
+          "dx": "view_dx",
+          "dy": "view_dy",
+          "on": "view_on",
+          "sel": "view_sel",
+          "hits": "view_hits",
+          "corner": "view_corner"
+        },
+        "credit": "UI reused from UIdesign@2f97712 (unchanged)"
+      }
+    },
+    {
+      "name": "mockcraft-interpolated",
+      "title": "mockcraft · editor auto-pilot, interpolated",
+      "wasm": "examples/mockcraft/autopilot.wasm",
+      "export": "step",
+      "state": ["x", "y", "right", "down", "hits"],
+      "init": { "x": 1, "y": 1, "right": 1, "down": 1, "hits": 0 },
+      "altInits": [
+        { "x": 12, "y": 0, "right": 0, "down": 1, "hits": 0 },
+        { "x": 20, "y": 9, "right": 1, "down": 0, "hits": 21 }
+      ],
+      "steps": 119,
+      "stepMs": 150,
+      "hold": 16,
+      "interpolate": true,
+      "layout": {
+        "aspect": "16:10",
+        "width": 800
+      },
+      "ui": {
+        "entry": "examples/mockcraft/editor.tsx",
+        "tsconfig": "examples/mockcraft/tsconfig.json",
+        "css": [
+          "examples/mockcraft/upstream/src/app/globals.css"
+        ],
+        "views": {
+          "dx": "view_dx",
+          "dy": "view_dy",
+          "on": "view_on",
+          "sel": "view_sel",
+          "hits": "view_hits",
+          "corner": "view_corner"
         },
         "credit": "UI reused from UIdesign@2f97712 (unchanged)"
       }

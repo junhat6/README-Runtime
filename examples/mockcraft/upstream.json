@@ -5,6 +5,8 @@
   "files": {
     "src/app/globals.css": "ff78a060367d44163949b451077a288f26478570f8b08e209bb18ac08a9074df",
     "src/components/board/ElementView.tsx": "6fa9bf29404d9b65546f71b3ed28d4caf75f37aba0d0286ef4f3a544855c8361",
+    "src/components/ui/Seg.tsx": "6855cf505e7403e06cdb1783059662c74e9d435a06bdba440cf4b24683d3c41c",
+    "src/components/ui/buttons.tsx": "4dfe5c0a3c415bf190137a14c039cdf4b486905e523875dc8a4bd26ac5dc658f",
     "src/lib/cn.ts": "4cef1daee5cf1c2b45b045f966d58fa73351953836c685ac8375b8fc0f75dac0",
     "src/lib/defaults.ts": "89cfe3ca6a55e181285b08c3c10f20cfccfec3cdb9d25bea156ab6829d7a91d9",
     "src/lib/elementStyle.ts": "238b1df7b1bd9f37457d68cfc6c46e0fde762588d4509605c72f5bac15aa68ee",

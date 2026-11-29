@@ -1,0 +1,309 @@
+{
+ "environment": {
+  "date": "2026-11-28T23:48:31.981Z",
+  "os": "Windows_NT 10.0.26200 x64",
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics      (16 threads)",
+  "ramGB": 31.3,
+  "node": "v24.19.0",
+  "ffmpeg": null,
+  "git": "git version 2.49.0.windows.1"
+ },
+ "windowMs": 5000,
+ "repeat": 3,
+ "cards": {
+  "previous": {
+   "source": {
+    "git": "c9e8858:readme-runtime/mockcraft.svg",
+    "commit": "c9e8858543ff910fbbf530c87661609dacc05faf"
+   },
+   "width": 760,
+   "height": 450,
+   "raw": 67640,
+   "gzip": 10749,
+   "brotli": 7571,
+   "clock": "25950ms steps(173,jump-none) infinite",
+   "interpolated": false
+  },
+  "mockcraft": {
+   "source": {
+    "file": "readme-runtime/mockcraft.svg"
+   },
+   "width": 800,
+   "height": 500,
+   "raw": 90163,
+   "gzip": 14787,
+   "brotli": 10039,
+   "clock": "20400ms steps(136,jump-none) infinite",
+   "interpolated": false
+  },
+  "interpolated": {
+   "source": {
+    "file": "readme-runtime/mockcraft-interpolated.svg"
+   },
+   "width": 800,
+   "height": 500,
+   "raw": 107060,
+   "gzip": 16397,
+   "brotli": 10613,
+   "clock": "20400ms steps(136,jump-none) 3 forwards",
+   "interpolated": true
+  }
+ },
+ "engines": {
+  "chromium": {
+   "previous": {
+    "version": "159.0.8154.6",
+    "firstRenderMs": [
+     123,
+     110,
+     106
+    ],
+    "cpuDelta": [
+     7,
+     10.2,
+     6.7
+    ],
+    "memDeltaMB": [
+     60,
+     61,
+     61
+    ],
+    "styleMsPerS": [
+     22.9,
+     22.9,
+     22.8
+    ],
+    "paintMsPerS": [
+     4.7,
+     4.5,
+     4.3
+    ],
+    "firstRenderMsMedian": 110,
+    "cpuDeltaMedian": 7,
+    "memDeltaMBMedian": 61,
+    "styleMsPerSMedian": 22.9,
+    "paintMsPerSMedian": 4.5
+   },
+   "mockcraft": {
+    "version": "159.0.8154.6",
+    "firstRenderMs": [
+     77,
+     82,
+     74
+    ],
+    "cpuDelta": [
+     12.6,
+     10.3,
+     12.5
+    ],
+    "memDeltaMB": [
+     66,
+     66,
+     67
+    ],
+    "styleMsPerS": [
+     29.2,
+     28.5,
+     28.7
+    ],
+    "paintMsPerS": [
+     5.1,
+     4.9,
+     4.9
+    ],
+    "firstRenderMsMedian": 77,
+    "cpuDeltaMedian": 12.5,
+    "memDeltaMBMedian": 66,
+    "styleMsPerSMedian": 28.7,
+    "paintMsPerSMedian": 4.9
+   },
+   "interpolated": {
+    "version": "159.0.8154.6",
+    "firstRenderMs": [
+     69,
+     82,
+     78
+    ],
+    "cpuDelta": [
+     49.7,
+     43.7,
+     54.4
+    ],
+    "memDeltaMB": [
+     104,
+     104,
+     105
+    ],
+    "styleMsPerS": [
+     72.3,
+     70,
+     73.7
+    ],
+    "paintMsPerS": [
+     31.9,
+     25.3,
+     31.8
+    ],
+    "firstRenderMsMedian": 78,
+    "cpuDeltaMedian": 49.7,
+    "memDeltaMBMedian": 104,
+    "styleMsPerSMedian": 72.3,
+    "paintMsPerSMedian": 31.8
+   }
+  },
+  "firefox": {
+   "previous": {
+    "version": "159.0",
+    "firstRenderMs": [
+     94,
+     78,
+     75
+    ],
+    "cpuDelta": [
+     14.8,
+     13.5,
+     12.7
+    ],
+    "memDeltaMB": [
+     2,
+     -3,
+     3
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 78,
+    "cpuDeltaMedian": 13.5,
+    "memDeltaMBMedian": 2,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   },
+   "mockcraft": {
+    "version": "159.0",
+    "firstRenderMs": [
+     49,
+     43,
+     62
+    ],
+    "cpuDelta": [
+     20.8,
+     25.7,
+     8.9
+    ],
+    "memDeltaMB": [
+     11,
+     9,
+     -1
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 49,
+    "cpuDeltaMedian": 20.8,
+    "memDeltaMBMedian": 9,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   },
+   "interpolated": {
+    "version": "159.0",
+    "firstRenderMs": [
+     48,
+     52,
+     63
+    ],
+    "cpuDelta": [
+     79.1,
+     85.6,
+     88.5
+    ],
+    "memDeltaMB": [
+     10,
+     13,
+     11
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 52,
+    "cpuDeltaMedian": 85.6,
+    "memDeltaMBMedian": 11,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   }
+  },
+  "webkit": {
+   "previous": {
+    "version": "27.2",
+    "firstRenderMs": [
+     225,
+     188,
+     173
+    ],
+    "cpuDelta": [
+     10.2,
+     11.7,
+     9.2
+    ],
+    "memDeltaMB": [
+     27,
+     27,
+     27
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 188,
+    "cpuDeltaMedian": 10.2,
+    "memDeltaMBMedian": 27,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   },
+   "mockcraft": {
+    "version": "27.2",
+    "firstRenderMs": [
+     115,
+     130,
+     106
+    ],
+    "cpuDelta": [
+     14,
+     12.4,
+     14.5
+    ],
+    "memDeltaMB": [
+     33,
+     33,
+     33
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 115,
+    "cpuDeltaMedian": 14,
+    "memDeltaMBMedian": 33,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   },
+   "interpolated": {
+    "version": "27.2",
+    "firstRenderMs": [
+     118,
+     108,
+     121
+    ],
+    "cpuDelta": [
+     61.8,
+     66.8,
+     69.9
+    ],
+    "memDeltaMB": [
+     85,
+     85,
+     86
+    ],
+    "styleMsPerS": [],
+    "paintMsPerS": [],
+    "firstRenderMsMedian": 118,
+    "cpuDeltaMedian": 66.8,
+    "memDeltaMBMedian": 85,
+    "styleMsPerSMedian": null,
+    "paintMsPerSMedian": null
+   }
+  }
+ }
+}

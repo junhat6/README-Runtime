@@ -37,6 +37,8 @@ const PAGE_POOL = 4;
 
 export const UI_SUITES = [
   { label: 'mockcraft', config: 'readme-runtime.json', card: 'mockcraft' },
+  { label: 'mockcraft-interpolated', config: 'readme-runtime.json', card: 'mockcraft-interpolated' },
+  { label: 'mockcraft-packed', config: 'readme-runtime.json', card: 'mockcraft-packed' },
   { label: 'air-drawing', config: 'readme-runtime.json', card: 'air-drawing' },
   { label: 'mockcraft-state', config: 'examples/mockcraft/readme-runtime.json', card: 'mockcraft-state' },
   { label: 'fidelity', config: 'test/fixtures/ui/fidelity.json', card: 'fidelity' },
