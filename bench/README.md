@@ -381,6 +381,22 @@ README の先頭カードを、mockcraft のエディタの部品（ツールバ
 - 先頭が画面にあるときの CPU は、Chromium で +5.4 ポイント、Firefox で +15.9 ポイント（ただし刷新後の3回は 26.5〜45.3% とばらついた）、WebKit では変わらなかった。1枚だけで測った上の表（Chromium +5.5、Firefox +7.3、WebKit +3.8 ポイント）と同じ向き。
 - 初回描画（すべての画像の decode と2フレームまで）は、刷新後のほうが短いか同じだった（Chromium 536 → 500 ms、Firefox 547 → 511 ms、WebKit 258 → 232 ms。中央値）。
 
+### 先頭を補間版に差し替え（2026-11-29、発表用）
+
+発表で見栄えを優先するため、README の先頭を `mockcraft-interpolated` にし、その再生を無限ループ（`"loops": "infinite"`）にした。上の判断（先頭には補間を使わない）を、閲覧者の負担を承知のうえで変えたもの。生成し直したカードを、補間しない `mockcraft` と同じセッションで測り直した（条件は上の「公式デモの刷新」と同じ。結果: [`results/demos-hero-interpolated.json`](results/demos-hero-interpolated.json)）。
+
+| カード | サイズ（raw / gzip） | エンジン | 再生中の CPU | メモリ増 | 初回描画 | Chromium の style / paint（ms/秒） |
+|---|---|---|---|---|---|---|
+| `mockcraft`（補間なし） | 90,163 / 14,787 B | chromium | 8.3 %（7.5〜13.7） | 65 MB | 79 ms（77〜80） | 22.6 / 4.0 |
+| | | firefox | 10.2 %（8.2〜11.8） | 4 MB | 44 ms（29〜56） | – |
+| | | webkit | 11.1 %（10.2〜11.8） | 32 MB | 84 ms（81〜91） | – |
+| `mockcraft-interpolated`（補間・無限ループ、今の先頭） | 107,054 / 16,394 B | chromium | 48.4 %（42.3〜49.8） | 105 MB | 81 ms（70〜89） | 64.2 / 22.0 |
+| | | firefox | 62.0 %（60.9〜77.7） | 12 MB | 45 ms（44〜48） | – |
+| | | webkit | 46.1 %（42.9〜51.0） | 82 MB | 98 ms（89〜99） | – |
+
+- 補間版は補間なしの 4.2〜6.1 倍（上の表では 4.0〜4.8 倍。補間なしのカードの値がこの回は低かった）。
+- README 全体（上の表）は補間なしのカードが先頭だった `893df5d` での値で、補間版を先頭にした README 全体は測っていない。
+
 ## 条件
 
 - **同じUI**: mockcraft カード（UIdesign の実コンポーネント、[`examples/mockcraft`](../examples/mockcraft)）。録画は、同じWasmで各状態を計算し、同じReactコンポーネントと同じCSSをヘッドレスChromiumのページに描画してスクリーンショットします（アプリを録画するのと同じ方法、[`record.mjs`](record.mjs)）。UI 部分は同じで、Firefox・WebKit では画素単位で一致します。カードの枠（タイトルと STEP 表示）は簡略化した HTML です。

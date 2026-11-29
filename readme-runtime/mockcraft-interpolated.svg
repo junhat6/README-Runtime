@@ -968,9 +968,9 @@ input, textarea, select {
 }
 #x12_0_0_1_0:target~.R{--rxb:12!important;--ry1b:0!important;--ry2b:0!important;--ry3b:1!important;--ry4b:0!important}
 #x20_9_1_0_21:target~.R{--rxb:20!important;--ry1b:9!important;--ry2b:1!important;--ry3b:0!important;--ry4b:21!important}
-.C{animation:rrclk 20400ms steps(136,jump-none) 3 forwards}
+.C{animation:rrclk 20400ms steps(136,jump-none) infinite}
 @keyframes rrclk{from{--rt:0}to{--rt:135}}
-.rr-ui{animation:rrf 150ms linear 408 forwards!important;
+.rr-ui{animation:rrf 150ms linear infinite!important;
  --rlerp_dx: calc(var(--rview_dx) + (var(--rnview_dx) - var(--rview_dx)) * var(--rf) * var(--rgo));
  --rlerp_dy: calc(var(--rview_dy) + (var(--rnview_dy) - var(--rview_dy)) * var(--rf) * var(--rgo));
 }

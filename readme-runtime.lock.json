@@ -68,7 +68,7 @@
     },
     "mockcraft-interpolated": {
       "wasm": "31d5852ea3b61720de76e53af529f81060c2ef1a4cbac6f127ae6edad7876a8f",
-      "out": "e16d98e18937ec7a3b41d637c67b638894a4cf4cbfaddef2ef8e446c4669d3a7",
+      "out": "d91d26387b33057e1d5b3c31a5bfe1dead11d6482f24056171bf37368ad6bc3c",
       "uiInputs": {
         "examples/mockcraft/editor.tsx": "27fcbb9c358c978929612b4e3ba23ba4010e6dc8198e5ee622562a8f0169e926",
         "examples/mockcraft/tsconfig.json": "1217a666ab46a6bca330bc74ceb2d6f214ace1ada1c653f1e6fa5fedb9473275",
@@ -83,7 +83,7 @@
         "examples/mockcraft/upstream/src/lib/templates.ts": "cced791479232b822d801fa922894a9dca39c2d08693653507f23b96b5f773f4",
         "examples/mockcraft/upstream/src/lib/types.ts": "54922175859a69131cc2fa4262c7aecf8798947530cf4e0a507bf3dd4cfc262b"
       },
-      "render": "463b4c19a1bdeb77ca31f7f283f79c88b89d3d7c0a52bdee83cdff5669362501"
+      "render": "28bd9bff704b129b244514e71ee9bad483f3538fb70f415ae916a384a7485641"
     }
   }
 }

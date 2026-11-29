@@ -87,6 +87,7 @@
       "steps": 119,
       "stepMs": 150,
       "hold": 16,
+      "loops": "infinite",
       "interpolate": true,
       "layout": {
         "aspect": "16:10",

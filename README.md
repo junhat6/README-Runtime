@@ -2,14 +2,14 @@
 
 **自分のコードで、GitHubのREADMEを動かす。**
 
-![mockcraft: the editor's own React components, driven live by a Wasm step() computed in CSS](readme-runtime/mockcraft.svg)
+![mockcraft: the editor's own React components, driven live by a Wasm step() computed in CSS](readme-runtime/mockcraft-interpolated.svg)
 
 このカードは録画ではありません。画面モック工房 mockcraft（[UIdesign](https://github.com/otonasi-muonn/UIdesign)、Next.js + React 19 + Tailwind 4）のエディタの実コンポーネントを1行も書き換えずに使い、カードの位置・選択中の要素・向き・反射回数を、WebAssembly の `step()` から変換した CSS が**表示した瞬間にあなたのブラウザで**計算しています。JavaScript は使わず、GitHub の README の `<img>` のまま動きます。
 
 - **状態は名前つきの5つの整数**（`x`・`y`・`right`・`down`・`hits`）です。1つの整数に詰め込まずに、AssemblyScript の export したグローバルとしてそのまま書けます（[`autopilot.ts`](examples/mockcraft/autopilot.ts)）。
 - **UI はプロジェクトの部品そのもの**です。ツールバーは `Seg`・`IconButton`・`TextButton`、ページとインスペクターは `ElementView` と要素の定義（`buildPreset`・`mk`）、スタイルは Tailwind 4 の `globals.css` で、どれも上流のコミット `2f97712` とバイト一致のコピーです。デモのために書いた UI は、部品を並べる [`editor.tsx`](examples/mockcraft/editor.tsx) だけです。
-- カードは mockcraft の 8 px グリッドに吸着しながら動き、119 ステップ目でページの角にぴったり収まって止まります（「コーナー！」）。カードの寸法は `"layout": {"aspect": "16:10", "width": 800}` です（[`readme-runtime.json`](readme-runtime.json) の `mockcraft`）。
-- 同じカードに `"interpolate": true` を1行足すと、状態の更新は 150 ms ごとのまま、位置だけをフレームごとに補間して滑らかに動きます（[補間したカード](readme-runtime/mockcraft-interpolated.svg)）。ただし再生中の閲覧者の CPU が約4〜5倍になるため、ページを開いている間ずっと動く先頭のカードには使っていません（下の「[閲覧者の負担](#閲覧者の負担)」）。
+- カードは mockcraft の 8 px グリッドの上を動き、119 ステップ目でページの角にぴったり収まって止まります（「コーナー！」）。カードの寸法は `"layout": {"aspect": "16:10", "width": 800}` です（[`readme-runtime.json`](readme-runtime.json) の `mockcraft-interpolated`）。
+- `"interpolate": true` の1行で、状態の更新は 150 ms ごとのまま、カードの位置だけをステップの間でフレームごとに補間して滑らかに動かしています。そのぶん再生中の閲覧者の CPU は、補間しない同じカード（[`mockcraft.svg`](readme-runtime/mockcraft.svg)、グリッドに 8 px ずつ吸着して動く）の約4〜6倍です（下の「[閲覧者の負担](#閲覧者の負担)」）。
 
 > カードが最後の状態（STEP 119 / 119、「コーナー！」）のまま動かないときは、OS の「動きを減らす」設定を確認してください（Windows の「アニメーション効果」オフ、macOS の「視差効果を減らす」など）。この設定が有効なとき、カードはアニメーションせずに最後の状態を表示します。
 
@@ -34,8 +34,8 @@
 
 | カード | 見どころ | ソース |
 |---|---|---|
-| [mockcraft](readme-runtime/mockcraft.svg)（先頭） | 既存の React 部品（Next.js・Tailwind 4）を無変更で再利用。5つの名前つきの状態、16:10 のレイアウト | [`autopilot.ts`](examples/mockcraft/autopilot.ts)・[`editor.tsx`](examples/mockcraft/editor.tsx) |
-| [mockcraft · 補間](readme-runtime/mockcraft-interpolated.svg) | 同じカードに `"interpolate": true`。状態は 150 ms ごと、位置はフレームごと（再生は既定の約1分） | 同上（設定だけが違う） |
+| [mockcraft · 補間](readme-runtime/mockcraft-interpolated.svg)（先頭） | 既存の React 部品（Next.js・Tailwind 4）を無変更で再利用。5つの名前つきの状態、16:10 のレイアウト、`"interpolate": true`（状態は 150 ms ごと、位置はフレームごと） | [`autopilot.ts`](examples/mockcraft/autopilot.ts)・[`editor.tsx`](examples/mockcraft/editor.tsx) |
+| [mockcraft](readme-runtime/mockcraft.svg) | 補間しない同じカード。位置は 8 px ずつ吸着して動き、再生中の CPU は補間版の約1/4〜1/6 | 同上（設定だけが違う） |
 | [Collatz](readme-runtime/collatz.svg)（上の2枚） | 計算そのものを見せるトレースカード。URL の `#x97` で初期値を切り替え | [`collatz.c`](examples/collatz/collatz.c) |
 | [16-bit LFSR](examples/lfsr-rust/README.md) | 言語を問わない（`build.command` を `rustc …` にするだけ） | [`lfsr.rs`](examples/lfsr-rust/lfsr.rs) |
 | [air-drawing-board](examples/air-drawing/README.md) | Canvas アプリの描画処理 `renderStroke()` を、ビルド時に SVG の path として再利用。再利用できなかった部分の記録つき | [`demo.tsx`](examples/air-drawing/demo.tsx) |
@@ -204,19 +204,19 @@ GitHub の README に `<img>` で埋め込むと、プロジェクトのロジ�
 cd gui && npm install && npm run dev   # http://127.0.0.1:5175/（ループバックのみ）
 ```
 
-現在は単一整数状態のカード設定（最大2,000ステップ）に対応しています（先頭の `mockcraft` のような複数の値の状態のカードは、まだ GUI で編集できません。GUI が最初に開く `readme-runtime.json` の先頭のカードは、1つの整数の `mockcraft-packed` です）。詳細は [`gui/README.md`](gui/README.md) を参照してください。
+現在は単一整数状態のカード設定（最大2,000ステップ）に対応しています（先頭の `mockcraft-interpolated` のような複数の値の状態のカードは、まだ GUI で編集できません。GUI が最初に開く `readme-runtime.json` の先頭のカードは、1つの整数の `mockcraft-packed` です）。詳細は [`gui/README.md`](gui/README.md) を参照してください。
 
 ## 閲覧者の負担
 
 - カードが再生中に使う CPU は、1ステップごとに表示部分を描き直す分だけです（実行全体は最初に1回だけ計算します）。目安は、更新の頻度（`stepMs`）と表示部分の要素数です。
-- 今の先頭カード（`mockcraft`）を1枚だけ表示したときの再生中の CPU は、1コアの 12.5%（Chromium）・20.8%（Firefox）・14.0%（WebKit）でした（3回の中央値、Windows のデスクトップ1台）。同じセッションで測った旧先頭カード（7.0%・13.5%・10.2%）より増えています（表示部分の要素 86 → 135、毎ステップ選ぶ状態の値 1 → 4、画像 760×450 → 800×500。gzip は 10.7 → 14.8 KB）。同じカードを補間すると 49.7%・85.6%・66.8% になるため、先頭のカードは補間していません（[`bench/README.md`](bench/README.md#公式デモの刷新2026-11-29)）。
-- 今の README（`893df5d` で測定、画像3枚）を幅 1280・高さ 800 の画面で開くと、先頭が見えている間の再生中の CPU は 1コアの 13.6%（Chromium）・42.5%（Firefox、3回で 26.5〜45.3%）・16.9%（WebKit）、3枚すべてが画面に入ると 55.3%・48.0%・27.5% でした。同じセッションで測った刷新前の README（`c9e8858`）は、先頭 8.2%・26.6%・17.1%、すべて 47.4%・38.8%・29.3% です（[`bench/README.md`](bench/README.md#公式デモの刷新2026-11-29)）。
+- 今の先頭カード（`mockcraft-interpolated`、補間・無限ループ）は、発表用に見栄えを優先して選んだもので、閲覧者の負担は大きめです。1枚だけ表示したときの再生中の CPU は 1コアの 48.4%（Chromium）・62.0%（Firefox）・46.1%（WebKit）で、同じセッションで測った補間しない同じカード（`mockcraft`、8.3%・10.2%・11.1%）の約4〜6倍でした（3回の中央値、Windows のデスクトップ1台。画像全体をフレームごとに描き直すため）。補間しないカードは、それまでの先頭カード（1つの整数の状態）より増えています（別のセッションで 12.5%・20.8%・14.0% 対 7.0%・13.5%・10.2%。表示部分の要素 86 → 135、毎ステップ選ぶ状態の値 1 → 4、画像 760×450 → 800×500）。詳細は [`bench/README.md`](bench/README.md#公式デモの刷新2026-11-29)。
+- 先頭が補間しないカードだったときの README（`893df5d` で測定、画像3枚）を幅 1280・高さ 800 の画面で開くと、先頭が見えている間の再生中の CPU は 1コアの 13.6%（Chromium）・42.5%（Firefox、3回で 26.5〜45.3%）・16.9%（WebKit）、3枚すべてが画面に入ると 55.3%・48.0%・27.5% でした。同じセッションで測った刷新前の README（`c9e8858`）は、先頭 8.2%・26.6%・17.1%、すべて 47.4%・38.8%・29.3% です（[`bench/README.md`](bench/README.md#公式デモの刷新2026-11-29)）。補間版を先頭にした今の README 全体は測っていません。
 - 2026-11-24 の README（コミット `3bdd788`、画像3枚。先頭は旧カード）を幅 1280・高さ 800 の画面で開くと、再生中の CPU は 1コアの約 8〜25% でした（改善前の README は 34〜113%）。3枚すべてが画面に入ると 27〜43% でした（[`bench/README.md`](bench/README.md#css-ランタイムの改善2026-11-24)）。
 - 既定（`"loops": "auto"`）では、ページを開いてから約1分ぶん再生し、最後の状態で止まります。止まった後は CPU を使いません（3エンジンで確認）。ただし、同じページに約1分以上いると止まったカードしか見えず、Firefox では再読み込みしても止まったままでした（GitHub の本番ページで実測、[`bench/github-playback.mjs`](bench/github-playback.mjs)。再読み込みで画像が作り直されず、時計が続いていると考えられます）。この README のカードは、いつ開いても動いているように `"loops": "infinite"` にしています。
 - 画面外にあるカードの時計は、Chromium と WebKit では表示中と同じように進み、Firefox では画面に入るまで止まります（実測）。そのため Chromium と WebKit では、ページの下の方のカードが、読み手が着く前に再生を終えていることがあります。ずっと動かすには `"loops": "infinite"` にします。
 - WebKit（Windows の Playwright）は、画面外のカードも描き続けます（無限ループで 1コアの約 2〜3%）。2026-11-25 の先頭カード（今の `mockcraft-packed`）を無限ループで表示し続けると、メモリ（ワーキングセット）は 1分で +70 MB、5分で +112 MB まで増え、その後 15分までは +107〜117 MB でほぼ横ばいでした。README の画像3枚を一度に表示したときは 5分で +239 MB、15分までは +235〜244 MB でした（どちらも1回の計測。それより長い時間と実機の Safari は未計測）。Chromium と Firefox は、5分間ほぼ一定でした（mockcraft で +34〜44 MB）。有限回の再生では、止まった後のメモリは増えませんでした（WebKit、40 ステップのカードを3分間）。
 - OS の「動きを減らす」設定（`prefers-reduced-motion`）では、アニメーションせずに最後の状態を表示します。
-- UI カードで `"interpolate": true`（または `"ease"` など）を有効にすると、離散状態選択（`.D`）は `stepMs` ごとのまま、位置や変形などの連続スタイル値だけをフレームレートで滑らかに補間します（`examples/mockcraft` の5つの値のカード、160ステップで gzip 13.4 → 15.5 KB、Chromium style 30 → 50 ms/秒・paint 5 → 25 ms/秒。2026-11-28 の測定。既定の `"loops": "auto"` では再生終了後に 0% になります。詳細は [`bench/README.md`](bench/README.md#サブステップ連続補間42026-11-28)）。画像全体をフレームごとに描き直すため、再生中の CPU は離散のカードの数倍になります（先頭と同じカードで 4.0〜4.8 倍、上の測定）。
+- UI カードで `"interpolate": true`（または `"ease"` など）を有効にすると、離散状態選択（`.D`）は `stepMs` ごとのまま、位置や変形などの連続スタイル値だけをフレームレートで滑らかに補間します（`examples/mockcraft` の5つの値のカード、160ステップで gzip 13.4 → 15.5 KB、Chromium style 30 → 50 ms/秒・paint 5 → 25 ms/秒。2026-11-28 の測定。既定の `"loops": "auto"` では再生終了後に 0% になります。詳細は [`bench/README.md`](bench/README.md#サブステップ連続補間42026-11-28)）。画像全体をフレームごとに描き直すため、再生中の CPU は離散のカードの数倍になります（先頭のカードで約4〜6倍、上の測定）。
 - `build --json` は、カードごとに1秒あたりの更新回数、サブステップ補間の有無（`interpolated`）、再生が続く秒数、表示部分の要素数、gzip のサイズを `perf` で返し、重くなりそうな設定を `PERF_*` の警告（設定の直し方 `fix` つき）で知らせます。 `perf.css` はファイルの内訳（1ステップの CSS とその数、表示部分、初期状態）で、生成したカードの `cards[].step` は、1ステップの CSS が大きくなる原因（±999,999 を超えうるため変数に保存できず、使う箇所ごとに複製された共有値を状態の式で、ビットごとに展開される2変数の and/or/xor の数）を返します。1ステップが 50 kB を超えると `STEP_LARGE_CSS` で警告します（t-rex-runner の最初の版は 1ステップ 1.26 MB、ファイル 4.0 MB でした）。
 
 ## 安全性
@@ -436,7 +436,7 @@ node bin/readme-runtime.js check
 - 各プログラムについて、**生成済みSVGの初期値だけを書き換えた値**（生成器はその値を知りません）でも、表示が本物のWasmの軌道と一致するか、範囲外になるステップで `OUT OF RANGE` になることを確認します。URL のフラグメント（`#x97`）で選んだ初期値も同じように確認します。
 - 時計を固定した決定的な検証、実際のアニメーション（時間とともにステップが進み、どの瞬間も正しい）、`prefers-reduced-motion` の3種類を行います。
 
-既存UIのカード（[`test/browser/ui.js`](test/browser/ui.js)）: `mockcraft`（先頭、5つの値・16:10）・`mockcraft-interpolated`（補間）・`mockcraft-packed`（1つの整数）・`air-drawing`・`mockcraft-state`（5変数）と、`fidelity`・`svg-chart`（テスト用の部品）、`layout` の例（`mockcraft-square`・`mockcraft-state` の切り取り・`fluid-portrait`）で、生成時の初期値と書き換えた初期値の両方について、サンプル時刻で時計を固定した場合とアニメーションを一時停止した場合を、同じ状態のコンポーネント直接描画とピクセル単位で比べます（Firefox・WebKit は差分 0 px、Chromium は CSS カウンタ前後のテキスト字送り差として 150 px 以内を許容。2,000ステップまでの最終状態照合は [`bench/unroll.mjs`](bench/unroll.mjs)）。補間したカードは、ステップの境目（補間率 0）で比べます。ステップの間のフレームは画素では照合していません（滑らかさの計測は [`bench/interp.mjs`](bench/interp.mjs)）。
+既存UIのカード（[`test/browser/ui.js`](test/browser/ui.js)）: `mockcraft-interpolated`（先頭、5つの値・16:10・補間）・`mockcraft`（同じカードの補間なし）・`mockcraft-packed`（1つの整数）・`air-drawing`・`mockcraft-state`（5変数）と、`fidelity`・`svg-chart`（テスト用の部品）、`layout` の例（`mockcraft-square`・`mockcraft-state` の切り取り・`fluid-portrait`）で、生成時の初期値と書き換えた初期値の両方について、サンプル時刻で時計を固定した場合とアニメーションを一時停止した場合を、同じ状態のコンポーネント直接描画とピクセル単位で比べます（Firefox・WebKit は差分 0 px、Chromium は CSS カウンタ前後のテキスト字送り差として 150 px 以内を許容。2,000ステップまでの最終状態照合は [`bench/unroll.mjs`](bench/unroll.mjs)）。補間したカードは、ステップの境目（補間率 0）で比べます。ステップの間のフレームは画素では照合していません（滑らかさの計測は [`bench/interp.mjs`](bench/interp.mjs)）。
 
 </details>
 
