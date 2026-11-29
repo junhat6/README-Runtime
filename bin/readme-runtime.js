@@ -16,7 +16,7 @@ import { describeError } from '../src/errors.js';
 const HELP = `README Runtime ${TOOL_VERSION} - run your WebAssembly inside your README
 
 Usage:
-  readme-runtime analyze [dir] [--no-render]
+  readme-runtime analyze [dir] [--no-render] [--include features,src/ui] [--max-components 40]
                                    what in this project can become a live card (measured)
   readme-runtime init --ui <file.tsx>[#Export] [--name demo] [--css a.css,b.css]
                                    scaffold a UI card around one of your components
@@ -92,7 +92,11 @@ async function run(cmd, pos, flags, log) {
   switch (cmd) {
     case 'analyze': {
       const { analyzeProject } = await import('../src/analyze.js');
-      const report = await analyzeProject(pos[0] ?? '.', { render: !flags['no-render'] });
+      const report = await analyzeProject(pos[0] ?? '.', {
+        render: !flags['no-render'],
+        include: flags.include ? String(flags.include).split(',').map((s) => s.trim()).filter(Boolean) : null,
+        ...(flags['max-components'] !== undefined ? { maxComponents: Number(flags['max-components']) } : {}),
+      });
       if (!flags.json) {
         log(`project: ${report.package?.name ?? '(no package.json)'}  frameworks: ${report.package?.frameworks.join(', ') || '-'}  tailwind: ${report.styling.tailwind ?? '-'}`);
         for (const c of report.components) log(`  ${c.file.padEnd(52)} ${c.reusable}${c.exports.some((x) => x.error) ? `  (${c.exports.find((x) => x.error).error.code}: ${c.exports.find((x) => x.error).error.message.slice(0, 80)})` : ''}`);

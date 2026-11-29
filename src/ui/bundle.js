@@ -48,15 +48,23 @@ globalThis.__rrRender = (props) => renderToStaticMarkup(createElement(Demo, prop
       jsx: 'automatic',
       tsconfig: tsconfig ? path.resolve(cwd, tsconfig) : undefined,
       metafile: true,
+      // an output folder is never written (write: false), but esbuild needs one to emit the
+      // CSS of CSS Modules (*.module.css): without it the import fails "without an output path"
+      outdir: path.join(path.resolve(cwd), '.readme-runtime-bundle'),
       logLevel: 'silent',
       define: { 'process.env.NODE_ENV': '"production"' },
       alias: { react: reactDir, 'react-dom': reactDomDir },
       // an imported image is its URL, as with Vite: here a data URI, the only URL an SVG <img>
       // loads (sagyo-sns: <image href={beaver}>; t-rex-runner inlined its sprite by hand)
-      loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.gif': 'dataurl', '.webp': 'dataurl', '.avif': 'dataurl', '.woff2': 'empty' },
+      // Plain .css is left out (ui.css lists the stylesheets); a CSS Module is the class names
+      // its import gives (esbuild's local-css: deterministic, from the file name) plus its CSS.
+      loader: { '.css': 'empty', '.module.css': 'local-css', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.gif': 'dataurl', '.webp': 'dataurl', '.avif': 'dataurl', '.woff2': 'empty', '.woff': 'empty', '.ttf': 'empty', '.otf': 'empty' },
       plugins: [{
         name: 'readme-runtime-framework-guard',
         setup(b) {
+          // url(/logo.png) in a CSS Module is served by the app, not a file next to it: it stays
+          // as written (and does not load inside an <img>, like any absolute URL)
+          b.onResolve({ filter: /^\// }, (args) => (args.kind === 'url-token' && !fs.existsSync(args.path) ? { path: args.path, external: true } : undefined));
           b.onResolve({ filter: FRAMEWORK_ONLY }, (args) => ({
             errors: [{ text: `"${args.path}" (imported by ${path.relative(cwd, args.importer) || args.importer}) only works inside the framework runtime; import the component without it, or pass the value it provides as a prop from the demo entry` }],
           }));
@@ -70,12 +78,15 @@ globalThis.__rrRender = (props) => renderToStaticMarkup(createElement(Demo, prop
     if (dep) throw new UiError('DEPS_NOT_INSTALLED', `cannot bundle ${entry}: "${dep}" is a dependency of the project but is not installed (${loc}); install the project's dependencies (npm ci) before build or check`, { file: first?.location?.file, line: first?.location?.line });
     throw new UiError('UI_BUNDLE', `cannot bundle ${entry}: ${first?.text ?? e.message}${loc ? ` (${loc})` : ''}`, { file: first?.location?.file, line: first?.location?.line });
   }
-  const code = result.outputFiles[0].text;
+  const code = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
+  // the CSS of the CSS Modules the UI imports, in import order, without esbuild's path comments
+  const css = (result.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? '')
+    .replace(/^\/\* [^\n]*\*\/\n/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   const inputs = Object.keys(result.metafile.inputs)
     .filter((f) => !f.includes('node_modules') && !f.startsWith('<'))
     .map((f) => path.relative(cwd, path.resolve(cwd, f)).replace(/\\/g, '/'))
     .sort();
-  return { code, inputs, script: new vm.Script(code, { filename: 'readme-runtime-ui.js' }) };
+  return { code, css, inputs, script: new vm.Script(code, { filename: 'readme-runtime-ui.js' }) };
 }
 
 // "Could not resolve X" where X is declared in a package.json at or above cwd

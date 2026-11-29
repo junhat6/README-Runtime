@@ -12,7 +12,7 @@ import { CodedError } from './errors.js';
 
 export const CONFIG_FILE = 'readme-runtime.json';
 export const LOCK_FILE = 'readme-runtime.lock.json';
-const CARD_KEYS = new Set(['name', 'wasm', 'build', 'export', 'state', 'init', 'altInits', 'steps', 'hold', 'stepMs', 'loops', 'interpolate', 'layout', 'bits', 'halt', 'haltExport', 'title', 'out', 'ui']);
+const CARD_KEYS = new Set(['name', 'wasm', 'build', 'export', 'state', 'init', 'altInits', 'steps', 'hold', 'stepMs', 'loops', 'interpolate', 'layout', 'bits', 'halt', 'haltExport', 'title', 'svgTitle', 'svgDesc', 'out', 'ui']);
 const UI_KEYS = new Set(['entry', 'tsconfig', 'css', 'views', 'width', 'height', 'credit']);
 
 export class ConfigError extends Error {}
@@ -65,6 +65,11 @@ export function loadConfig(configPath) {
       if (typeof c.build.command !== 'string' || !c.build.command.trim()) throw new ConfigError(`${where}: "build.command" must be a non-empty string`);
       if (!Array.isArray(c.build.inputs) || !c.build.inputs.length) throw new ConfigError(`${where}: "build.inputs" must list the source files (globs allowed) the command reads`);
     }
+    // the SVG's accessible name and description (<title>, <desc>), for a README in another
+    // language than the default English sentences
+    for (const k of ['svgTitle', 'svgDesc']) {
+      if (c[k] !== undefined && (typeof c[k] !== 'string' || !c[k].trim())) throw new ConfigError(`${where}: "${k}" must be a non-empty string`);
+    }
     if (c.ui !== undefined) {
       if (!c.ui || typeof c.ui !== 'object') throw new ConfigError(`${where}: "ui" must be an object`);
       for (const k of Object.keys(c.ui)) if (!UI_KEYS.has(k)) throw new ConfigError(`${where}: unknown key "ui.${k}" (allowed: ${[...UI_KEYS].join(', ')})`);
@@ -92,6 +97,8 @@ export function loadConfig(configPath) {
         haltValue: c.halt ?? null,
         haltExport: c.haltExport ?? null,
         title: c.title ?? c.name,
+        ...(c.svgTitle !== undefined ? { svgTitle: c.svgTitle } : {}),
+        ...(c.svgDesc !== undefined ? { svgDesc: c.svgDesc } : {}),
         wasmName: path.basename(c.wasm),
         ui: c.ui ?? null,
         cwd: dir,

@@ -352,3 +352,51 @@ test('a stylesheet in ui.css that refers to an image with url() gets it as a dat
   assert.ok(r.uiInputs.includes('assets/sprite.png'), JSON.stringify(r.uiInputs));
   assert.equal(r.ui.imageBytes, uri.length);
 });
+
+// idea-boost: a component importing a CSS Module (*.module.css) stopped the bundle with "Cannot
+// import ... without an output path configured". Its classes are the names the import gives, its
+// CSS is in the card after ui.css, and url(/absolute) in it stays as written.
+test('CSS Modules: the class names of the import, their CSS in the card, the module an input', async (t) => {
+  const { PNG } = await import('pngjs');
+  const { generate } = await import('../src/generate.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-cssmod-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const png = new PNG({ width: 2, height: 2 });
+  for (let i = 0; i < 4; i++) png.data.set([10, 200, 10, 255], i * 4);
+  fs.writeFileSync(path.join(dir, 'dot.png'), PNG.sync.write(png));
+  fs.writeFileSync(path.join(dir, 'badge.module.css'), '.badge { color: rgb(1, 2, 3); background: url(./dot.png); }\n.on { composes: badge; border: 1px solid red; }\n.bg { background: url(/room/lobby.webp); }\n');
+  fs.writeFileSync(path.join(dir, 'global.css'), '.page { font-size: 12px; }\n');
+  fs.writeFileSync(path.join(dir, 'demo.jsx'), `import s from './badge.module.css';
+export default function D({ on }) { return <div className="page" style={{ width: 80, height: 20 }}><span className={on ? s.on : s.badge}>{on}</span><i className={s.bg} /></div>; }
+`);
+  const b = await bundleEntry('demo.jsx', { cwd: dir });
+  assert.equal(renderWith(b, { on: 1 }), '<div class="page" style="width:80px;height:20px"><span class="badge_badge badge_on">1</span><i class="badge_bg"></i></div>');
+  assert.match(b.css, /\.badge_badge \{[^}]*color: rgb\(1, 2, 3\);[^}]*url\(data:image\/png;base64,/);
+  assert.ok(!b.css.includes('/*'), 'no path comments');
+  const wasm = fs.readFileSync(path.join(root, 'examples/mockcraft/logic.wasm'));
+  const r = await generate(wasm, { export: 'step', init: 1536, steps: 4, cwd: dir, ui: { entry: 'demo.jsx', css: ['global.css'], views: { on: 'view_on' } } });
+  const style = r.svg.slice(r.svg.indexOf('.page {'));
+  assert.ok(style.indexOf('.badge_on {') > 0, 'the module CSS comes after ui.css');
+  assert.ok(r.svg.includes('url(/room/lobby.webp)'), 'an absolute URL stays');
+  assert.ok(r.uiInputs.includes('badge.module.css') && r.uiInputs.includes('dot.png'), JSON.stringify(r.uiInputs));
+});
+
+test('svgTitle and svgDesc replace the English <title> and <desc>; without them the card is unchanged', async () => {
+  const { generate } = await import('../src/generate.js');
+  const collatz = fs.readFileSync(path.join(root, 'examples/collatz/collatz.wasm'));
+  const base = { export: 'step', init: 27, steps: 4, title: 'Collatz', wasmName: 'collatz.wasm' };
+  const plain = await generate(collatz, base);
+  assert.match(plain.svg, /<title id="rrt">Collatz — README Runtime<\/title>\n<desc id="rrd">collatz\.wasm step\(\) runs live in CSS/);
+  const ja = await generate(collatz, { ...base, svgTitle: 'コラッツ <予想>', svgDesc: '投票から決定までを CSS だけで動かします & 再生します' });
+  assert.match(ja.svg, /<title id="rrt">コラッツ &lt;予想&gt;<\/title>\n<desc id="rrd">投票から決定までを CSS だけで動かします &amp; 再生します<\/desc>/);
+  assert.equal(ja.svg.replace(/<title[^]*?<\/desc>/, ''), plain.svg.replace(/<title[^]*?<\/desc>/, ''), 'only <title> and <desc> differ');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-desc-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'demo.jsx'), 'export default function D({ x }) { return <div style={{ width: 40, height: 20 }}>{x}</div>; }\n');
+    const ui = { entry: 'demo.jsx', views: { x: 'step' } };
+    const uiPlain = await generate(collatz, { ...base, cwd: dir, ui });
+    assert.match(uiPlain.svg, /<title id="rrt">Collatz — README Runtime<\/title>\n<desc id="rrd">Collatz: the project's UI driven live by collatz\.wasm computed in CSS\.<\/desc>/);
+    const uiJa = await generate(collatz, { ...base, cwd: dir, ui, svgTitle: '投票カード', svgDesc: 'UI の説明' });
+    assert.match(uiJa.svg, /<title id="rrt">投票カード<\/title>\n<desc id="rrd">UI の説明<\/desc>/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

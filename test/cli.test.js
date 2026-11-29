@@ -177,6 +177,37 @@ test('analyze: default exports, empty renders, readable React errors, sub-packag
   assert.equal(json.nextSteps[0], 'readme-runtime init --ui src/Page.jsx --name demo --json');
 });
 
+// idea-boost: analyze probed the first 40 files in path order, all in app/ and components/,
+// and never reached features/ (#2 of the fork's fixes)
+test('analyze: a large folder that sorts first does not crowd out features/; --include and --max-components', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-cli-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { react: '19.3.1' } }));
+  for (const d of ['app', 'components', 'features/vote', 'src/features/board']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+  for (let i = 0; i < 30; i++) {
+    fs.writeFileSync(path.join(dir, `app/Page${String(i).padStart(2, '0')}.jsx`), `export function Page${i}() { return <p>${i}</p>; }\n`);
+    fs.writeFileSync(path.join(dir, `components/Part${String(i).padStart(2, '0')}.jsx`), `export function Part${i}() { return <i>${i}</i>; }\n`);
+  }
+  fs.writeFileSync(path.join(dir, 'features/vote/Vote.jsx'), 'export function Vote() { return <b>vote</b>; }\n');
+  fs.writeFileSync(path.join(dir, 'src/features/board/Board.jsx'), 'export function Board() { return <b>board</b>; }\n');
+  const all = run(['analyze', '--no-render'], dir);
+  assert.equal(all.status, 0);
+  const files = all.json.components.map((c) => c.file);
+  assert.equal(files.length, 40);
+  assert.ok(files.includes('features/vote/Vote.jsx') && files.includes('src/features/board/Board.jsx'), files.join(' '));
+  const w = all.json.warnings.find((x) => x.code === 'COMPONENTS_LIMITED');
+  assert.deepEqual([w.probed, w.found], [40, 62]);
+  assert.match(w.message, /features 1\/1/);
+  const only = run(['analyze', '--include', 'features,src/features'], dir);
+  assert.deepEqual(only.json.components.map((c) => [c.file, c.reusable]), [['features/vote/Vote.jsx', 'yes'], ['src/features/board/Board.jsx', 'yes']]);
+  assert.deepEqual(only.json.include, ['features', 'src/features']);
+  assert.ok(!only.json.warnings.some((x) => x.code === 'COMPONENTS_LIMITED'));
+  assert.equal(run(['analyze', '--no-render', '--max-components', '100'], dir).json.components.length, 62);
+  const bad = run(['analyze', '--include', 'nope'], dir);
+  assert.equal(bad.status, 2);
+  assert.equal(bad.json.error.code, 'OPTION_INVALID');
+});
+
 test('analyze: a plain script game that draws on a canvas gets the recording-context route, which builds (t-rex-runner)', (t) => {
   // t-rex-runner (2026-11-28): no package.json, React or Wasm; index.js draws on a 2D canvas.
   // analyze used to say "nothing to reuse" and point to a README section that does not exist.

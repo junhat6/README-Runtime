@@ -121,7 +121,40 @@ function tool(cmd, args) {
   } catch { return null; }
 }
 
-export async function analyzeProject(dir, { render = true, maxComponents = 40 } = {}) {
+// Which component files to probe when there are more than maxComponents: the same number from
+// each place components live (app/, components/, features/, src/features/, ...: the first folder,
+// below src/ when there is one), taken in turn, so that one large folder that sorts first cannot
+// use up the whole budget (idea-boost: app/ and components/ held 83 files, its features/ 267).
+export function placeOf(f) {
+  const segs = f.split('/');
+  const n = segs[0] === 'src' && segs.length > 2 ? 2 : 1;
+  return segs.length > n ? segs.slice(0, n).join('/') : '.';
+}
+
+export function pickComponentFiles(files, max) {
+  if (files.length <= max) return files;
+  const groups = new Map();
+  for (const f of files) {
+    const key = placeOf(f);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  }
+  const queues = [...groups.values()];
+  const out = [];
+  for (let i = 0; out.length < max; i++) {
+    let any = false;
+    for (const q of queues) {
+      if (i < q.length && out.length < max) { out.push(q[i]); any = true; }
+    }
+    if (!any) break;
+  }
+  return out.sort();
+}
+
+// include: folders or files (relative to dir) to look in instead of the whole project
+const underAny = (f, include) => include.some((p) => f === p || f.startsWith(`${p}/`));
+
+export async function analyzeProject(dir, { render = true, maxComponents = 40, include = null } = {}) {
   const root = path.resolve(dir);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new CodedError('OPTION_INVALID', `${dir} is not a folder`);
   // the package a file belongs to when it is not this one: the nearest folder below root
@@ -140,6 +173,11 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
   const cssFiles = walk(root, ['.css']);
   const cssEntries = cssFiles.filter((f) => /@import\s+["']tailwindcss|@tailwind\b|@theme\b/.test(fs.readFileSync(path.join(root, f), 'utf8')));
   const depsInstalled = fs.existsSync(path.join(root, 'node_modules'));
+  include = include?.length ? include.map((p) => p.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')).filter(Boolean) : null;
+  for (const p of include ?? []) {
+    if (path.isAbsolute(p) || p.split('/').includes('..') || !fs.existsSync(path.join(root, p))) throw new CodedError('OPTION_INVALID', `--include ${p}: not a folder or file inside ${dir}`);
+  }
+  if (!Number.isInteger(maxComponents) || maxComponents < 1) throw new CodedError('OPTION_INVALID', '--max-components must be a positive integer');
   const report = {
     schemaVersion: 1,
     root,
@@ -148,6 +186,7 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
       : [],
     package: pkg ? { name: pkg.name ?? null, frameworks, typescript: Boolean(deps.typescript || tsconfigFile) } : null,
     tsconfig: tsconfigFile ? { file: tsconfigFile, paths: tsconfig?.compilerOptions?.paths ?? null } : null,
+    ...(include ? { include } : {}),
     styling: { tailwind: deps.tailwindcss ? String(deps.tailwindcss).replace(/^[^\d]*/, '') : null, cssEntries, cssFiles: cssFiles.slice(0, 20) },
     components: [],
     canvas: [],
@@ -159,9 +198,24 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
   };
 
   // components: static facts + a real render attempt with no props
-  const allFiles = walk(root, ['.tsx', '.jsx']);
+  const allFiles = walk(root, ['.tsx', '.jsx'], 20000).filter((f) => !include || underAny(f, include));
   const subPackages = [...new Set(allFiles.map(ownerOf).filter(Boolean))];
-  const files = allFiles.slice(0, maxComponents);
+  const files = pickComponentFiles(allFiles, maxComponents);
+  if (files.length < allFiles.length) {
+    const count = (list) => {
+      const m = new Map();
+      for (const f of list) m.set(placeOf(f), (m.get(placeOf(f)) ?? 0) + 1);
+      return m;
+    };
+    const seen = count(files);
+    const places = [...count(allFiles)].map(([k, n]) => `${k} ${seen.get(k) ?? 0}/${n}`).join(', ');
+    report.warnings.push({
+      code: 'COMPONENTS_LIMITED',
+      message: `${files.length} of ${allFiles.length} .tsx/.jsx files were probed, the same number from each folder (${places}): pass --include <folder> (comma-separated) to look only where the component is, or --max-components <n>`,
+      probed: files.length,
+      found: allFiles.length,
+    });
+  }
   let bundleEntry, renderWith;
   if (render && files.length && (deps.react || frameworks.length)) ({ bundleEntry, renderWith } = await import('./ui/bundle.js'));
   for (const f of files) {
@@ -213,7 +267,7 @@ export async function analyzeProject(dir, { render = true, maxComponents = 40 } 
     report.components.push(c);
   }
 
-  for (const f of walk(root, SOURCE_EXTS).filter((x) => !/\.d\.[cm]?ts$|\.min\.js$/.test(x))) {
+  for (const f of walk(root, SOURCE_EXTS).filter((x) => !/\.d\.[cm]?ts$|\.min\.js$/.test(x) && (!include || underAny(x, include)))) {
     const p = path.join(root, f);
     if (fs.statSync(p).size > MAX_SOURCE_BYTES) continue;
     const use = canvasUse(fs.readFileSync(p, 'utf8'));
