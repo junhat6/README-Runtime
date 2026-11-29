@@ -1,0 +1,291 @@
+{
+ "environment": {
+  "date": "2026-11-29T00:04:42.223Z",
+  "os": "Windows_NT 10.0.26200 x64",
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics      (16 threads)",
+  "ramGB": 31.3,
+  "node": "v24.19.0",
+  "ffmpeg": null,
+  "git": "git version 2.49.0.windows.1"
+ },
+ "windowMs": 8000,
+ "repeat": 3,
+ "pages": {
+  "c9e8858": {
+   "sha": "c9e8858543ff910fbbf530c87661609dacc05faf",
+   "images": [
+    "readme-runtime/mockcraft.svg",
+    "readme-runtime/collatz.svg",
+    "readme-runtime/collatz.svg?x97#x97"
+   ]
+  },
+  "893df5d": {
+   "sha": "893df5de956e671af25995eeece41fc074bf216b",
+   "images": [
+    "readme-runtime/mockcraft.svg",
+    "readme-runtime/collatz.svg",
+    "readme-runtime/collatz.svg?x97#x97"
+   ]
+  }
+ },
+ "engines": {
+  "chromium": {
+   "c9e8858-top": {
+    "cpuDelta": [
+     9.1,
+     7.6,
+     8.2
+    ],
+    "memDeltaMB": [
+     103,
+     103,
+     103
+    ],
+    "firstPaintMs": [
+     655,
+     536,
+     520
+    ],
+    "version": "159.0.8154.6",
+    "cpuDeltaMedian": 8.2,
+    "memDeltaMBMedian": 103,
+    "firstPaintMsMedian": 536
+   },
+   "c9e8858-all": {
+    "cpuDelta": [
+     47.4,
+     41.7,
+     49.8
+    ],
+    "memDeltaMB": [
+     223,
+     221,
+     222
+    ],
+    "firstPaintMs": [
+     581,
+     545,
+     632
+    ],
+    "version": "159.0.8154.6",
+    "cpuDeltaMedian": 47.4,
+    "memDeltaMBMedian": 222,
+    "firstPaintMsMedian": 581
+   },
+   "893df5d-top": {
+    "cpuDelta": [
+     13.6,
+     15.5,
+     11.3
+    ],
+    "memDeltaMB": [
+     109,
+     111,
+     111
+    ],
+    "firstPaintMs": [
+     544,
+     489,
+     500
+    ],
+    "version": "159.0.8154.6",
+    "cpuDeltaMedian": 13.6,
+    "memDeltaMBMedian": 111,
+    "firstPaintMsMedian": 500
+   },
+   "893df5d-all": {
+    "cpuDelta": [
+     58.5,
+     54.6,
+     55.3
+    ],
+    "memDeltaMB": [
+     244,
+     245,
+     246
+    ],
+    "firstPaintMs": [
+     550,
+     508,
+     559
+    ],
+    "version": "159.0.8154.6",
+    "cpuDeltaMedian": 55.3,
+    "memDeltaMBMedian": 245,
+    "firstPaintMsMedian": 550
+   }
+  },
+  "firefox": {
+   "c9e8858-top": {
+    "cpuDelta": [
+     34.3,
+     25.6,
+     26.6
+    ],
+    "memDeltaMB": [
+     102,
+     111,
+     106
+    ],
+    "firstPaintMs": [
+     573,
+     547,
+     529
+    ],
+    "version": "159.0",
+    "cpuDeltaMedian": 26.6,
+    "memDeltaMBMedian": 106,
+    "firstPaintMsMedian": 547
+   },
+   "c9e8858-all": {
+    "cpuDelta": [
+     38.8,
+     38.8,
+     36.6
+    ],
+    "memDeltaMB": [
+     182,
+     185,
+     181
+    ],
+    "firstPaintMs": [
+     515,
+     545,
+     617
+    ],
+    "version": "159.0",
+    "cpuDeltaMedian": 38.8,
+    "memDeltaMBMedian": 182,
+    "firstPaintMsMedian": 545
+   },
+   "893df5d-top": {
+    "cpuDelta": [
+     42.5,
+     45.3,
+     26.5
+    ],
+    "memDeltaMB": [
+     102,
+     115,
+     114
+    ],
+    "firstPaintMs": [
+     579,
+     511,
+     368
+    ],
+    "version": "159.0",
+    "cpuDeltaMedian": 42.5,
+    "memDeltaMBMedian": 114,
+    "firstPaintMsMedian": 511
+   },
+   "893df5d-all": {
+    "cpuDelta": [
+     49.1,
+     48,
+     36.7
+    ],
+    "memDeltaMB": [
+     180,
+     178,
+     181
+    ],
+    "firstPaintMs": [
+     429,
+     313,
+     333
+    ],
+    "version": "159.0",
+    "cpuDeltaMedian": 48,
+    "memDeltaMBMedian": 180,
+    "firstPaintMsMedian": 333
+   }
+  },
+  "webkit": {
+   "c9e8858-top": {
+    "cpuDelta": [
+     17.1,
+     17.5,
+     12.8
+    ],
+    "memDeltaMB": [
+     104,
+     98,
+     98
+    ],
+    "firstPaintMs": [
+     626,
+     250,
+     258
+    ],
+    "version": "27.2",
+    "cpuDeltaMedian": 17.1,
+    "memDeltaMBMedian": 98,
+    "firstPaintMsMedian": 258
+   },
+   "c9e8858-all": {
+    "cpuDelta": [
+     40.3,
+     27.1,
+     29.3
+    ],
+    "memDeltaMB": [
+     134,
+     131,
+     131
+    ],
+    "firstPaintMs": [
+     418,
+     291,
+     280
+    ],
+    "version": "27.2",
+    "cpuDeltaMedian": 29.3,
+    "memDeltaMBMedian": 131,
+    "firstPaintMsMedian": 291
+   },
+   "893df5d-top": {
+    "cpuDelta": [
+     21.8,
+     16.8,
+     16.9
+    ],
+    "memDeltaMB": [
+     109,
+     107,
+     105
+    ],
+    "firstPaintMs": [
+     331,
+     232,
+     210
+    ],
+    "version": "27.2",
+    "cpuDeltaMedian": 16.9,
+    "memDeltaMBMedian": 107,
+    "firstPaintMsMedian": 232
+   },
+   "893df5d-all": {
+    "cpuDelta": [
+     35.5,
+     27.5,
+     26.9
+    ],
+    "memDeltaMB": [
+     141,
+     141,
+     139
+    ],
+    "firstPaintMs": [
+     353,
+     291,
+     248
+    ],
+    "version": "27.2",
+    "cpuDeltaMedian": 27.5,
+    "memDeltaMBMedian": 141,
+    "firstPaintMsMedian": 291
+   }
+  }
+ }
+}
