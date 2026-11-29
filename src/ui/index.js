@@ -138,7 +138,7 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
   if (!samples.length) throw new UiError('UI_NO_STATES', 'the run shows no state, so there is nothing to render');
   // attribute names the stylesheets select on ([data-state], [aria-pressed], ...): a change
   // of such an attribute is visual even though data-*/aria-* usually are not
-  const pre = await compileUiCss(ui.css ?? [], classCandidates([renderWith(bundle, samples[0])]), { cwd });
+  const pre = await compileUiCss(ui.css ?? [], classCandidates([renderWith(bundle, samples[0])]), { cwd, moduleCss: bundle.css });
   const cssAttrs = new Set([...pre.css.matchAll(/(?:\[|\battr\()\s*([a-zA-Z_][\w:.-]*)/g)].map((m) => m[1].toLowerCase()));
   const inferred = inferTemplate(bundle, views, { base: samples[0], samples, cssAttrs, quick });
   const { info } = inferred;
@@ -151,7 +151,7 @@ export async function buildUi(ui, machine, verification, { cwd = process.cwd(), 
       (v) => machine.viewProps[v],
       { lerpVar: activeSet.size ? (v) => (activeSet.has(v) ? lerpProp(v) : null) : null },
     );
-    const style = await compileUiCss(ui.css ?? [], classCandidates([out.markup]), { cwd });
+    const style = await compileUiCss(ui.css ?? [], classCandidates([out.markup]), { cwd, moduleCss: bundle.css });
     return { template, ...out, style, structural: structuralSelectors(style.css, switchedElements(template)) };
   };
   // Shared parents put the variant wrappers between a parent and its children. When the

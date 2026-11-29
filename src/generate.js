@@ -217,6 +217,8 @@ export async function generate(wasmBytes, opts) {
   const allSeamlessCycles = seamlessCycle && altTraces.every((a) => isSeamlessTrace(a.trace));
   const meta = {
     title: o.title ?? exportName,
+    svgTitle: o.svgTitle ?? null,
+    svgDesc: o.svgDesc ?? null,
     wasmName: o.wasmName ?? 'module.wasm',
     exportName,
     signature,

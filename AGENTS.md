@@ -26,7 +26,10 @@ then reports as out of date. In `package.json` scripts run by Bun, `npx` becomes
 cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme-runtime build`.
 
 1. `analyze`: a `DEPS_NOT_INSTALLED` warning means install the project first (`npm ci`); a
-   `SUBPACKAGES` warning means run it in the folder it names. `reusable: "yes"` components render
+   `SUBPACKAGES` warning means run it in the folder it names. It renders up to 40 component files
+   (`--max-components <n>`), the same number from each folder (`app`, `components`, `features`,
+   `src/features`...); `COMPONENTS_LIMITED` says how many each had: pass
+   `--include features/vote,src/ui` (comma-separated folders or files) to look only there. `reusable: "yes"` components render
    without props; `needs props` ones need values from the demo. `exports[].name` is what to put
    after `#` (`default` for a default export). Files that draw on a canvas, plain scripts
    included, are listed in `canvas[]` (`contexts`, the 2D `calls` they make, `reuse`): see
@@ -132,7 +135,9 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
    WebKit shares one document between images of the same URL and recomputes the whole run each
    time it switches fragments (two such images used a full CPU core). `build --json` returns the
    lines to paste in `cards[].embed`.
-8. Embed `![demo](readme-runtime/<name>.svg)` in README.md; commit the SVG, `readme-runtime.json`,
+8. The card's `<title>` and `<desc>` (what screen readers and search read) are English by default:
+   set `"svgTitle"` and `"svgDesc"` on the card for another language (`title` stays the header).
+   Embed `![demo](readme-runtime/<name>.svg)` in README.md; commit the SVG, `readme-runtime.json`,
    `readme-runtime.lock.json`, the workflow and `readme-runtime/demo/<name>/` including `logic.wasm`
    (CI checks against it and never builds it). Never edit generated SVGs or the lock by hand. CI
    installs the project's dependencies before `check` (the workflow `init` writes does).
@@ -140,7 +145,9 @@ cannot install that URL: write `npm exec --yes --package=<archive URL> -- readme
 9. Looking at the card yourself: it follows the viewer's reduce-motion setting (it shows the last
    step, still), and Playwright's per-page emulation does not reach an SVG inside `<img>`. Launch
    Chromium with `--force-prefers-no-reduced-motion` (Firefox: pref `ui.prefersReducedMotion` 0)
-   to see it move. Images and web fonts are not loaded inside `<img>`, so an image the components
+   to see it move. CSS Modules (`*.module.css`) work: the import gives esbuild's `local-css` class
+   names (`<file>_<class>`, deterministic) and their CSS goes into the card after `ui.css` (a plain
+   `.css` a module `@import`s is not included: list it in `ui.css`). Images and web fonts are not loaded inside `<img>`, so an image the components
    import (`.png`, `.jpg`, `.gif`, `.webp`, `.avif`, `.svg`) is bundled as its data URI, as Vite
    gives its URL (`ui.imageBytes`; `UI_LARGE_IMAGES` above 256 kB: a variant repeats the images it
    shows). A stylesheet in `ui.css` that refers to an image file with a relative `url()` gets it as

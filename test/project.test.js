@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
-import { build, check, expandInputs, inputsHash, ConfigError, CONFIG_FILE, LOCK_FILE } from '../src/project.js';
+import { build, check, expandInputs, inputsHash, loadConfig, ConfigError, CONFIG_FILE, LOCK_FILE } from '../src/project.js';
 import { TOOL_VERSION } from '../src/version.js';
 import { buildModule, I32, op, c, get } from './helpers/wasm-builder.js';
 
@@ -348,4 +348,14 @@ test('directory inputs skip OS litter (.DS_Store) but keep hidden build configs'
   p.write('src/.config/flags.txt', '-O2');
   const files = expandInputs(p.dir, ['src']);
   assert.deepEqual(files, ['src/.config/flags.txt', 'src/a.c']);
+});
+
+test('svgTitle and svgDesc are per-card strings; a card without them keeps its options (and lock hash)', (t) => {
+  const dir = tempDir(t);
+  const cfg = (extra) => { writeFile(dir, CONFIG_FILE, JSON.stringify({ cards: [{ name: 'a', wasm: WASM, init: 0, ...extra }] })); return path.join(dir, CONFIG_FILE); };
+  assert.ok(!('svgDesc' in loadConfig(cfg({})).cards[0].options) && !('svgTitle' in loadConfig(cfg({})).cards[0].options));
+  const o = loadConfig(cfg({ svgTitle: '投票', svgDesc: '説明' })).cards[0].options;
+  assert.deepEqual([o.svgTitle, o.svgDesc], ['投票', '説明']);
+  assert.throws(() => loadConfig(cfg({ svgDesc: 3 })), (e) => e instanceof ConfigError && /"svgDesc" must be a non-empty string/.test(e.message));
+  assert.throws(() => loadConfig(cfg({ svgTitle: ' ' })), ConfigError);
 });

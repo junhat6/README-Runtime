@@ -91,7 +91,7 @@ npx --yes https://github.com/otonasi-muonn/README-Runtime/archive/HEAD.tar.gz in
 # step(i32) -> i32                 OK: can run in CSS as a step function
 ```
 
-既存の React コンポーネントを使うカードは、`analyze` で再利用できる部品を調べ、`init --ui <file>#<Export>` で雛形（`logic.ts` と `demo.tsx`）を作ってから `build` します（手順は [`AGENTS.md`](AGENTS.md)）。
+既存の React コンポーネントを使うカードは、`analyze` で再利用できる部品を調べ（試しに描画するのは既定で40ファイルまでで、`app/`・`components/`・`features/`・`src/features/` などの置き場から同じ数ずつ選びます。足りないときは `COMPONENTS_LIMITED` の警告が出るので、`--include features/vote` で探す場所を絞るか `--max-components` を増やします）、`init --ui <file>#<Export>` で雛形（`logic.ts` と `demo.tsx`）を作ってから `build` します（手順は [`AGENTS.md`](AGENTS.md)）。
 
 Canvas に描くプロジェクト（React のない素の JS を含む）では、`analyze` が描画するファイルと、使う 2D コンテキストの命令を `canvas[]` に挙げます。描画コードは、呼び出しを記録する代役のコンテキストでビルド時に実行し、記録を要素に変えれば無変更で再利用できます（デモ部品を書いてから `init --ui <そのファイル>`。手順は AGENTS.md の "Canvas drawing"、例は [air-drawing](examples/air-drawing/README.md) と [t-rex-runner](https://github.com/otonasi-muonn/t-rex-runner/tree/dev/readme-runtime-integration)）。画素を読む命令（`getImageData`・`toDataURL`）と WebGL は記録できません。PixiJS などの描画ライブラリを経由する描画（同名のメソッドを持つ）は、2D コンテキストと区別して「未確認」と報告します。
 
@@ -285,6 +285,7 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 | `build.inputs` | コマンドが読むソース（glob可）。これが変わったときだけ `command` を実行します | `build` があれば必須 |
 | `ui` | 既存UIのカードにする: `entry`（デモのTSX/JSX）、`views`（view名→export関数）、`css`（スタイルシート）、`tsconfig`、`width`/`height`（UI を描く大きさ。省略するとルート要素の inline の px）、`credit` | なし |
 | `title` / `hold` / `bits` / `out` | 表示タイトル / 最終状態の保持ステップ数 / トレースの行数（4〜20） / 出力先 | `name` / 12 / 20 / `readme-runtime/<name>.svg` |
+| `svgTitle` / `svgDesc` | SVG の `<title>`（読み上げ用の名前）と `<desc>`（説明）の文。英語以外の README で、読み上げや検索に出る文をその言語にするときに使います | `<title>` は「`title` — README Runtime」、`<desc>` は英語の定型文 |
 
 </details>
 
@@ -326,7 +327,7 @@ your code (C / Rust / AssemblyScript ...)  ──build command──▶  .wasm  
 <summary><b>CLI</b></summary>
 
 ```
-readme-runtime analyze [dir]
+readme-runtime analyze [dir] [--no-render] [--include features,src/features] [--max-components 40]
 readme-runtime init --ui <file.tsx>[#Export] [--name demo] [--css a.css,b.css]
 readme-runtime init [--wasm <file.wasm>] [--export <name>] [--init <n>]
 readme-runtime build [names...] [--force] [--quick]
@@ -395,6 +396,7 @@ CSSには桁あふれする整数型がなく、`calc()` は浮動小数点で�
 - view値は ±999,999 以内です。
 - 表示の違いを値ごとの変種で表すviewは、64通り以内（組み合わせは512通り以内）にしてください。同じ要素（またはその内側）を変えるviewどうしは値の数が掛け算になり、兄弟の要素に分ければ掛け算になりません。超えたときの `UI_TOO_MANY_VARIANTS` は、その要素の場所、各viewの値の数と値域（実行で現れる範囲も）、各viewが変える要素と理由を返します。viewの値の範囲は、実行で現れる値ではなく、Wasmのコードからすべての状態について求めます（SVGの初期値を書き換えても正しく表示するため）。
 - 要素が増減するときは、増減する子だけを変種にし、共通の親・前後の子は変種の外に残します。ただし、子や文字列そのものが表示を決める要素（`textarea`・`select`・`option`・表の行など）の中には変種の包み要素を入れられないので、その要素ごと変種にします。インライン SVG の中では、`<svg>`・`<g>`・`<a>` の下にある図形・画像・`text`・`g` の変種を `<g>` で包みます（`@container style()` による `<g>` の切り替えを3エンジンの `<img>` で確認。Firefox はアニメーション中の再評価を、HTML の変種と同じく UI の外側のサイズコンテナで行う）。`text` の中・`defs`・グラデーションなどの中の変化と、`id` を定義または参照する `<svg>` では、`<svg>` 全体を変種にします。変種の中で定義した `id` を外から参照している（`url(#id)`・`href="#id"`）部分も、変種の外には出しません。変種になる要素が定義する `id` を外の要素が参照しているとき（兄弟の `<svg>` を塗るグラデーションなど）は、参照元を含む共通の祖先まで変種の範囲を広げます（変種ごとに `id` を付け替えるため、外からの参照が最初の変種を指したままにならないように）。スタイルシートが子・兄弟の構造に依存するセレクタ（`> li`・`li + li`・`:empty`・`:has()`、Tailwind の `space-y-*` など）で変種の周りの要素を選んでいるとき、CSS の `url(#id)` で塗っているとき、マークアップに `<style>` があるときは、親を共有せず推定した位置で変種にします（`build --json` の `cards[].ui.sharedParents` に、使ったかどうかと理由が入ります）。同じ表示になる値どうしの共有は常に行います。ルート要素自体の属性や構造が変わると、UI全体が変種になります（`build` が `UI_WHOLE_VARIANTS` で警告します）。
+- CSS Modules（`*.module.css`）: import したクラス名は esbuild の `local-css` が付ける名前（`ファイル名_クラス名`。決定的）になり、その CSS は `ui.css` の後ろに入ります（アプリでも部品の CSS は全体の CSS の後に読み込まれるため）。中の相対 `url()` の画像は data URI に、`url(/logo.png)` のような絶対 URL はそのまま残します（`<img>` 内では読み込まれません）。CSS Module が `@import` する普通の `.css` は取り込まないので、必要なら `ui.css` に挙げてください。
 - スタイル: Tailwind 4 はREADME Runtime同梱のコンパイラで、Tailwind 3（`@tailwind base` など）はプロジェクト自身の tailwindcss 3・PostCSS・`tailwind.config` でコンパイルします（依存のインストールが必要）。
 - テキスト中の数値は整数の一次式に限ります。`0` で固定の桁数に埋めた数値（`String(n).padStart(5, '0')` の `00316`、時計の `05:09`）は、桁ごとのカウンタで表示します（viewの範囲のすべての値でその桁数に収まるときだけ。`padStart` は桁を切らないため）。桁区切り・小数・ほかの文字での埋めのように形が変わる数値は、値ごとの変種にする必要があります。SVGの `<text>` 内の数値は、その `<text>` 要素ごとの変種になります（CSSカウンタがSVG内では使えないため）。
 - 属性はすべて残します（`type`、`id`、`data-*`、`aria-*` など）。`data-*`・`aria-*`・`title`・`role` などの変化は、CSSやTailwindのクラスがその属性を参照しているときだけ変種にし、それ以外は最初の値のまま残します（画像には影響しないため）。変種の中のSVG定義（marker、gradient など）は、変種ごとに別のidを付けます。

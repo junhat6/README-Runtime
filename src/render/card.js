@@ -257,8 +257,8 @@ export function renderCard(machine, meta, opts = {}) {
      start the same run from those values instead.` : ''} Regenerate with: readme-runtime build -->`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="rrt rrd">
 ${header}
-<title id="rrt">${title} — README Runtime</title>
-<desc id="rrd">${esc(meta.wasmName)} ${esc(meta.exportName)}() runs live in CSS: starting from the initial value in the SVG (${esc(meta.initLabel ?? machine.init)} as generated), the browser computes up to ${steps} steps and animates them.</desc>
+<title id="rrt">${meta.svgTitle ? esc(meta.svgTitle) : `${title} — README Runtime`}</title>
+<desc id="rrd">${meta.svgDesc ? esc(meta.svgDesc) : `${esc(meta.wasmName)} ${esc(meta.exportName)}() runs live in CSS: starting from the initial value in the SVG (${esc(meta.initLabel ?? machine.init)} as generated), the browser computes up to ${steps} steps and animates them.`}</desc>
 <style><![CDATA[
 ${css}]]></style>
 <defs>${defs}</defs>

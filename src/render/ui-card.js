@@ -180,8 +180,8 @@ export function renderUiCard(machine, meta, ui, layout = null) {
      start the same run from those values instead.` : ''} Regenerate with: readme-runtime build -->`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="rrt rrd">
 ${header}
-<title id="rrt">${esc(meta.title)} — README Runtime</title>
-<desc id="rrd">${esc(meta.title)}: the project's UI driven live by ${esc(meta.wasmName)} computed in CSS.</desc>
+<title id="rrt">${esc(meta.svgTitle ?? `${meta.title} — README Runtime`)}</title>
+<desc id="rrd">${esc(meta.svgDesc ?? `${meta.title}: the project's UI driven live by ${meta.wasmName} computed in CSS.`)}</desc>
 <style><![CDATA[
 ${css}]]></style>
 <defs>${defs}</defs>

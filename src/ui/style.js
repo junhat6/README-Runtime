@@ -78,7 +78,10 @@ function embedImages(css, dir, deps) {
   });
 }
 
-export async function compileUiCss(files, candidates, { cwd = process.cwd() } = {}) {
+// moduleCss: the CSS of the CSS Modules the bundle imports (already resolved by esbuild, images
+// included), placed after the listed stylesheets as an app's component styles load after its
+// global ones.
+export async function compileUiCss(files, candidates, { cwd = process.cwd(), moduleCss = '' } = {}) {
   const parts = [];
   const deps = new Set();
   for (const f of files) {
@@ -111,6 +114,7 @@ export async function compileUiCss(files, candidates, { cwd = process.cwd() } = 
       parts.push(embedImages(css, path.dirname(abs), deps));
     }
   }
+  if (moduleCss) parts.push(moduleCss);
   // The component expects to live in the project's page: rules written for html/body (base
   // font, text colour, line height) are applied to the wrapper that hosts it instead.
   // (CRLF from a Windows checkout would make the card differ from a build on Linux)
