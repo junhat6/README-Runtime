@@ -17,7 +17,7 @@
 
 下の2枚は**同じファイル**（[`readme-runtime/collatz.svg`](readme-runtime/collatz.svg)）です。2枚目は、画像の URL に `#x97` を付けただけです（`?x97` は、Safari が同じファイルの2枚を別々に描くための目印で、配信されるファイルは同じです）。ブラウザは初期値 97 から計算し直し、1枚目（27 から始まり 111 ステップで 1 に着く）とは違う、118 ステップの軌道を描きます。録画では、1つのファイルは1本の映像しか再生できません。
 
-![Collatz from 27: step() from collatz.wasm, computed live by CSS](readme-runtime/collatz.svg)
+![Collatz from 27: step() from collatz.wasm, computed live by CSS](demo/collatz-live.svg)
 
 ![The same file from 97: the URL fragment #x97 changes the initial value](readme-runtime/collatz.svg?x97#x97)
 
